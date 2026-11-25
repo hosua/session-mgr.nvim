@@ -53,6 +53,16 @@ All under `~/.config/nvim/.claude/skills/nvim-create-and-integrate-plugin/script
 - Every float, popup and key-legend list comes from `popup.nvim` (`~/dev/hosua/nvim/submodules/popup.nvim`). Never copy window or legend code into a plugin. Tester: FAIL a branch that does.
 - CI runs locally: `scripts/gates.sh <repo>` is the CI run, hermetic (empty `XDG_*` dirs, no user config). GitHub Actions workflows stay in `.github/workflows/` but every job has `if: vars.CI_ENABLED == 'true'`, so they skip unless that repo variable is set (`gh variable set CI_ENABLED --body true -R hosua/<repo>`). Never wait on `gh pr checks`. Keep the `if:` on every new job.
 
+## Window template (both agents)
+
+Every float, popup and prompt looks like session-mgr's "Load your last autosaved session?" prompt. Build it through `popup.nvim`, never by hand. Tester: FAIL a branch that drifts from it.
+
+- The title sits in the top border, centered (`title_pos = "center"`), plain text.
+- The key legend is one line in the bottom border (the float `footer`), `key desc` pairs two spaces apart. It is the only place keybinds are listed. Every key that does something is in it, and nothing that does nothing is. The window is at least as wide as the legend, so the border never clips it.
+- Keys use icons, not Vim notation: `⏎` for Enter, `␣` for Space, `⇧⏎` for Shift+Enter. Never `<CR>`, `<Space>` or `<S-CR>`. Other keys stay as text (`j/k`, `Esc`, `C-c`, `Tab`).
+- No blocky background on the title or the keys. Foreground color only: the title uses a `FloatTitle`-style group with `bg = NONE`, the key group links to `Special` and the description group to `Comment`, both with no `bg`.
+- Colors are theme-linked highlight groups, never hard-coded hex.
+
 ## Rules that do not bend
 
 - Branches are `feature/<slug>` or `fix/<slug>`; no worktrees, no stash.
