@@ -55,7 +55,7 @@ All under `~/.config/nvim/.claude/skills/nvim-create-and-integrate-plugin/script
 
 ## Window template (both agents)
 
-Every float, popup and prompt looks like session-mgr's "Load your last autosaved session?" prompt. Build it through `popup.nvim`, never by hand. Tester: FAIL a branch that drifts from it.
+Every float, popup and prompt looks like session-mgr's "Load your last session?" prompt. Build it through `popup.nvim`, never by hand. Tester: FAIL a branch that drifts from it.
 
 - The title sits in the top border, centered (`title_pos = "center"`), plain text.
 - The key legend is one line in the bottom border (the float `footer`), `key desc` pairs two spaces apart. It is the only place keybinds are listed. Every key that does something is in it, and nothing that does nothing is. The window is at least as wide as the legend, so the border never clips it.
