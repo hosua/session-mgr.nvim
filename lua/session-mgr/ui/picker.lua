@@ -279,10 +279,7 @@ local function delete_current()
   end
   with_child(function(done)
     local function really()
-      local ok, err = store.remove(cfg.root, project_of(row), row.name)
-      if ok and state_mod.active_in(project_of(row)) == row.name then
-        state_mod.clear()
-      end
+      local ok, err = require("session-mgr").delete_in(project_of(row), row.name)
       if not ok then
         session.notify("Not deleted: " .. tostring(err), vim.log.levels.ERROR)
       end
@@ -493,6 +490,16 @@ local function set_keymaps(buf)
     end)
   )
   map("d", per_tab(delete_current, noop))
+  map(
+    "C",
+    per_tab(function()
+      local scope = P.state.scope
+      M.close()
+      vim.schedule(function()
+        require("session-mgr.ui.cleanup").open(scope)
+      end)
+    end, noop)
+  )
   map(
     "s",
     per_tab(function()
