@@ -44,6 +44,12 @@ M.subcommands = {
   procs = function()
     require("session-mgr.ui.picker").open "procs"
   end,
+  cleanup = function(args)
+    if #args > 1 or (args[1] and args[1] ~= "all" and args[1] ~= "project") then
+      return notify("Usage: :SessionMgr cleanup [all|project]", vim.log.levels.ERROR)
+    end
+    require("session-mgr.ui.cleanup").open(args[1])
+  end,
   new = function()
     require("session-mgr").new()
   end,
@@ -125,6 +131,9 @@ function M.complete(arglead, cmdline, _)
   local sub = (words[2] or ""):gsub("!$", "")
   if TAKES_NAME[sub] and (n == 3) then
     return starting_with(require("session-mgr").names(), arglead)
+  end
+  if sub == "cleanup" and n == 3 then
+    return starting_with({ "all", "project" }, arglead)
   end
   if sub == "autosave" and n == 3 then
     return starting_with({ "off", "on", "toggle" }, arglead)

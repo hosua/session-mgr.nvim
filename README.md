@@ -29,6 +29,7 @@ last-used / updated / created times.
 - [Autosave](#autosave)
 - [Settings](#settings)
 - [Processes tab](#processes-tab)
+- [Clean up sessions](#clean-up-sessions)
 - [Keymaps](#keymaps)
 - [Configuration](#configuration)
 - [How projects and sessions are identified](#how-projects-and-sessions-are-identified)
@@ -121,6 +122,7 @@ One command, with completion for subcommands and session names.
 | `:SessionMgr all` | Open the picker for all projects. |
 | `:SessionMgr procs` | Open the picker straight on the Processes tab. |
 | `:SessionMgr autosave [on\|off\|toggle]` | Switch [autosave](#autosave) for this Neovim. No argument toggles. |
+| `:SessionMgr cleanup [all\|project]` | Bulk-delete sessions (also `C` in the picker). See [Clean up sessions](#clean-up-sessions). |
 | `:SessionMgr settings` | Open the [settings](#settings) menu: the permanent options and where each value comes from. |
 | `:SessionMgr new` | Start an empty session: wipe every buffer, close other tabs and windows, clear the active session. Asks about unsaved buffers first. |
 | `:SessionMgr rename {old} {new}` | Rename; use count and times follow the session. Refuses to overwrite. |
@@ -334,6 +336,41 @@ kernel time per sample for very large processes. If that ever matters, set
 `procs.memory = "rss"`. `:checkhealth session-mgr` has a "processes tab"
 section that says whether `/proc` and `ps` were found.
 
+## Clean up sessions
+
+`:SessionMgr cleanup [all|project]` deletes many sessions at once. The
+picker opens the same window with `C`. `all` is the default; `project`
+limits the list to this project.
+
+![The clean-up window with four never-used sessions marked and the key legend in the bottom border](docs/media/cleanup.png)
+
+- The window opens on **never used** sessions, and marks them all.
+- Marked rows show `[x]` in red. Nothing is deleted until you confirm.
+- `j`/`k` move. `␣` marks or unmarks the row.
+- `a` marks every visible row. `A` unmarks every row.
+- `n` shows only never-used sessions.
+- `o` shows sessions older than a date. Type `YYYY-MM-DD`, or an age:
+  `30d`, `2w`, `6m` or `1y`. A month counts as 30 days, a year as 365.
+- `m` filters by name (substring).
+- `p` filters by project.
+- `c` clears every filter.
+- `t` switches between this project and all projects.
+- `⏎` or `d` deletes the marked sessions, after a confirm.
+- `q` or `Esc` closes the window.
+
+Notes:
+
+- Changing a filter marks exactly the rows that are visible after it. Rows
+  the filter hides lose their mark.
+- The header shows the scope, the filters, how many rows are shown and how
+  many are marked.
+- The confirm lists the marked names in red, with their project.
+
+![The confirm asking to delete four sessions, listing their names and projects](docs/media/cleanup-confirm.png)
+
+- A session loaded in this Neovim is never deleted by the bulk confirm.
+  It is kept, and a separate confirm asks about it: `Delete the loaded session <name>?`.
+
 ## Keymaps
 
 The plugin installs **no** global keymaps unless `keymaps = true`. Suggested
@@ -384,6 +421,7 @@ the command (or set `hints.load_key`).
 | `r` | rename |
 | `d` | delete (asks; the `default` session asks twice, and the second prompt says `load!` opens the most recently saved session, not this name) |
 | `p` | show / hide the preview pane |
+| `C` | open the [clean-up window](#clean-up-sessions) for the session tab you are on (not on Processes) |
 | `?` | help |
 | `q` `<Esc>` | close (the first `<Esc>` clears an active filter) |
 

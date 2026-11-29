@@ -6,6 +6,8 @@
 #   autoload.tape             -> autoload.png
 #   settings.tape             -> settings.png
 #   new-session.tape          -> new-session.png
+#   cleanup.tape              -> cleanup.png
+#   cleanup-confirm.tape      -> cleanup-confirm.png
 # Usage: bash docs/tapes/capture.sh [picker-autosave-on|picker-autosave-off|autoload|settings|new-session]
 set -euo pipefail
 
@@ -19,7 +21,7 @@ command -v vhs >/dev/null || {
 }
 
 cd "${REPO}"
-for tape in picker-autosave-on picker-autosave-off autoload settings new-session; do
+for tape in picker-autosave-on picker-autosave-off autoload settings new-session cleanup cleanup-confirm; do
     [ -z "${ONLY}" ] || [ "${ONLY}" = "${tape}" ] || continue
     # Fresh fixtures for every tape, so one run's saves never show in the next.
     rm -rf "${DEMO}"
