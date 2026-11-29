@@ -225,8 +225,15 @@ end
 --- @return boolean ok, string|nil err
 function M.delete(name)
   M.ensure_migrated()
+  return M.delete_in(current_project(), name)
+end
+
+--- Delete one session of any project; forgets it as the active one.
+--- Shared by :SessionMgr delete, the picker and the clean-up window.
+--- @param project SessionMgrProject
+--- @return boolean ok, string|nil err
+function M.delete_in(project, name)
   local cfg = require("session-mgr.config").get()
-  local project = current_project()
   local ok, err = require("session-mgr.store").remove(cfg.root, project, name)
   local state = require "session-mgr.state"
   if ok and state.active_in(project) == name then

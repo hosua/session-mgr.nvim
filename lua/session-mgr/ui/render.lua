@@ -296,6 +296,7 @@ function M.footer(state, opts)
       { "a", state.scope == "all" and "project" or "all" },
       { "r", "rename" },
       { "d", "delete" },
+      { "C", "clean up" },
       { "p", "preview" },
       { "?", "help" },
     }
