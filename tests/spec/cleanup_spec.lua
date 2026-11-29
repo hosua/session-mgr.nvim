@@ -125,6 +125,16 @@ describe("cleanup state", function()
   end)
 end)
 
+describe("cleanup order", function()
+  it("sorts by label, then name, whatever the input order", function()
+    local all = { row("b", "z"), row("a", "m"), row("b", "a"), row("a", "B") }
+    local s = cleanup.clear_filters(cleanup.new(all, "all"))
+    eq({ "B", "m", "a", "z" }, names(cleanup.visible(s)))
+    s.all = { all[4], all[3], all[2], all[1] }
+    eq({ "B", "m", "a", "z" }, names(cleanup.visible(s)))
+  end)
+end)
+
 describe("cleanup render", function()
   local rows = { row("a", "x", nil), row("b", "y", NOW - DAY) }
   it("shows never for unused rows, a header, and marks", function()

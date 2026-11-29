@@ -24,8 +24,8 @@ function M.footer(scope)
     { "p", "project" },
     { "c", "clear" },
     { "t", scope == "all" and "this project" or "all projects" },
-    { "⏎", "delete" },
-    { "q", "close" },
+    { "⏎/d", "delete" },
+    { "q/Esc", "close" },
   }
   local chunks = { { " ", "SessionMgrFooter" } }
   for _, h in ipairs(hints) do
