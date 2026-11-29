@@ -42,6 +42,7 @@ M.SECTIONS = {
       { "⏎  double-click", "load" },
       { "r", "rename" },
       { "d", "delete" },
+      { "C", "clean up: bulk-delete sessions (never used, old, by name or project)" },
       { "a", "this project <-> all projects" },
       { "s", "autosave on / off for this nvim (footer shows which)" },
     },

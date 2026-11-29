@@ -5,6 +5,7 @@ Commands, keys and options are documented in README.md. In short:
 :SessionMgr save [name]     save a session for this project
 :SessionMgr load [name]     load one (no name opens the picker)
 :SessionMgr procs           open the Processes tab
+:SessionMgr cleanup [all|project]  bulk-delete sessions (also C in the picker)
 :SessionMgr settings        permanent options (autoload) and their source
 :checkhealth session-mgr    check Neovim, popup.nvim, plenary.nvim and storage
 
@@ -23,6 +24,14 @@ offers it. A value in settings.json wins over "prompt" and "always" in setup();
 :SessionMgr settings lists each option with its value and source: Enter cycles
 and saves, x resets (setup decides again), e edits the file, q closes.
 :checkhealth shows whether settings.json parses.
+:SessionMgr cleanup opens a list of sessions of every project (`project` limits
+it to this one). It starts with the "never used" filter on and those rows
+marked. j/k move, Space marks, a marks all shown, A unmarks all, n toggles
+never used, o asks for a date (2026-01-31, 30d, 2w, 6m) and shows sessions
+last active before it, m filters by name, p by project, c clears the filters,
+t switches between all projects and this one, Enter or d deletes the marked
+rows after a confirmation, q closes. The session loaded in this nvim is kept
+unless you confirm it separately.
 Setting `project.fallback = "cwd"` makes a directory outside git its own project.
 A parent of your home (`/`, `/home`), or a directory you cannot read or write
 (`project.require_access`, default true), asks once before it may hold a

@@ -121,6 +121,7 @@ One command, with completion for subcommands and session names.
 | `:SessionMgr all` | Open the picker for all projects. |
 | `:SessionMgr procs` | Open the picker straight on the Processes tab. |
 | `:SessionMgr autosave [on\|off\|toggle]` | Switch [autosave](#autosave) for this Neovim. No argument toggles. |
+| `:SessionMgr cleanup [all\|project]` | Bulk-delete sessions (also `C` in the picker). Starts on "never used", marked; filter by date, name or project. Details come with the doc-writer pass. |
 | `:SessionMgr settings` | Open the [settings](#settings) menu: the permanent options and where each value comes from. |
 | `:SessionMgr new` | Start an empty session: wipe every buffer, close other tabs and windows, clear the active session. Asks about unsaved buffers first. |
 | `:SessionMgr rename {old} {new}` | Rename; use count and times follow the session. Refuses to overwrite. |
