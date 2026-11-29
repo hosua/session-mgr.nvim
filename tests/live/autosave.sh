@@ -61,8 +61,9 @@ echo charlie >c.txt
 smoke_keys ':e b.txt | lua require("session-mgr.session").autosave()' Enter
 smoke_keys ':e c.txt' Enter
 smoke_type ' sL'
-smoke_expect 'Loaded autosave' || rc=1
-smoke_expect 'bravo' || rc=1
+smoke_expect 'Loaded default' || rc=1
+smoke_expect 'hello' || rc=1
+smoke_reject 'bravo' || rc=1
 smoke_type ' sa'
 smoke_expect 'Autosave off' || rc=1
 smoke_type ' sL'

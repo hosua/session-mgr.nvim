@@ -21,7 +21,7 @@ echo bravo >b.txt
 echo "-- <leader>sL with nothing saved"
 live_nvim 140 32 a.txt
 smoke_type ' sL'
-smoke_expect 'No "autosave" or "default" session for' || rc=1
+smoke_expect 'No session for git root' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
 rm -rf "${LIVE_TMP}"/data/nvim/sessions
@@ -105,7 +105,7 @@ live_nvim 140 32
 sleep 2
 smoke_keys ':SessionMgr settings' Enter
 smoke_expect 'autoload +always \(settings file\)' || rc=1
-smoke_expect 'j/k move +Enter cycle +x reset +e edit file' || rc=1
+smoke_expect 'move +gg/G first/last +Enter cycle +x reset +e edit file' || rc=1
 smoke_keys x
 smoke_expect 'autoload +prompt \(setup\)' || rc=1
 smoke_keys q
