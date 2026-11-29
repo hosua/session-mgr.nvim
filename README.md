@@ -185,7 +185,9 @@ Details that matter:
   that session.
 - At startup the plugin offers this project's most recently saved session (the same pick as `load!`) when nvim starts
   with no file arguments, no named or modified buffer, no active session and
-  no float focused. It waits for `VimEnter` and a UI, so a start screen draws
+  no float focused. Directory arguments count as a start too: `nvim ./dest/folder`
+  changes to that folder and offers its session. With several directories the
+  first one wins; any file argument skips the offer. It waits for `VimEnter` and a UI, so a start screen draws
   first and a headless run never offers it. It happens once per Neovim. What
   you see depends on `autoload`:
   - `"prompt"` (default): a menu asks first. It shows Project, Why (how
@@ -857,7 +859,7 @@ active session.
   `event = "VeryLazy"` to the spec.
 - **The startup question did not appear.** It needs `autosave = true`,
   `autoload` neither `false` nor `"never"` (see `:SessionMgr settings`), an `autosave.vim` for this project, no ignored
-  buffer open, and a start with no file arguments, no named or modified
+  buffer open, and a start with no file arguments (directories are fine), no named or modified
   buffer, no active session and a UI (not headless). In a directory that
   needs approval it also needs an earlier `y` (see [Directories that need
   approval](#directories-that-need-approval)).
