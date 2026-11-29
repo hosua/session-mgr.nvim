@@ -383,15 +383,44 @@ function M.new(on_done)
   end, on_done)
 end
 
---- True when nvim looks freshly started: no file arguments, no named or
---- modified buffer, no active session, and no float focused (a picker the
---- first :SessionMgr opened).
+local function is_dir(path)
+  local st = vim.uv.fs_stat(path)
+  return st ~= nil and st.type == "directory"
+end
+
+--- The directory nvim was started on (`nvim ./dest/folder`): the first
+--- argument when every argument is a directory, else nil. A file argument
+--- means the user wants that file, not a session.
+--- @param args string[]
+--- @param isdir (fun(path: string): boolean)|nil
+--- @return string|nil
+function M.start_dir(args, isdir)
+  isdir = isdir or is_dir
+  if #args == 0 then
+    return nil
+  end
+  for _, a in ipairs(args) do
+    if not isdir(a) then
+      return nil
+    end
+  end
+  return vim.fs.normalize(vim.fn.fnamemodify(args[1], ":p"))
+end
+
+--- True when nvim looks freshly started: no file arguments (directory
+--- arguments are fine, see start_dir), no named or modified buffer other
+--- than a directory one, no active session, and no float focused (a picker
+--- the first :SessionMgr opened).
 local function fresh_start()
-  if vim.fn.argc(-1) > 0 or state.active() then
+  if state.active() then
+    return false
+  end
+  if vim.fn.argc(-1) > 0 and not M.start_dir(vim.fn.argv(-1, -1)) then
     return false
   end
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.bo[buf].buflisted and (vim.api.nvim_buf_get_name(buf) ~= "" or vim.bo[buf].modified) then
+    local name = vim.api.nvim_buf_get_name(buf)
+    if vim.bo[buf].buflisted and ((name ~= "" and not is_dir(name)) or vim.bo[buf].modified) then
       return false
     end
   end
@@ -414,6 +443,11 @@ function M.autoload(on_done)
   local mode = settings.effective "autoload"
   if mode == "never" or not fresh_start() or ignore.any_open() then
     return on_done(false)
+  end
+  -- `nvim ./dest/folder`: the session is that folder's, so work from there.
+  local dir = vim.fn.argc(-1) > 0 and M.start_dir(vim.fn.argv(-1, -1)) or nil
+  if dir and vim.fs.normalize(vim.fn.getcwd()) ~= dir then
+    vim.cmd.cd(vim.fn.fnameescape(dir))
   end
   local project = project_mod.detect()
   if project.kind == "pending" and approved.is_declined(project.root) then
