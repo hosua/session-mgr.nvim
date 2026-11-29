@@ -17,6 +17,7 @@ local function report(ok, err, done)
 end
 
 local AUTOSAVE_ARGS = { on = true, off = true, toggle = true }
+local AUTOLOAD_ARGS = { prompt = true, always = true, never = true }
 
 --- @type table<string, fun(args: string[], bang: boolean)>
 M.subcommands = {
@@ -63,6 +64,23 @@ M.subcommands = {
       return sm.toggle_autosave()
     end
     sm.set_autosave(arg == "on")
+  end,
+  autoload = function(args)
+    local settings = require "session-mgr.settings"
+    local arg = args[1] or "toggle"
+    if #args > 1 or not (AUTOLOAD_ARGS[arg] or arg == "toggle") then
+      return notify("Usage: :SessionMgr autoload [prompt|always|never|toggle]", vim.log.levels.ERROR)
+    end
+    local why = settings.SCHEMA.autoload.locked(require("session-mgr.config").get())
+    if why then
+      return notify(("Autoload is off: %s"):format(why), vim.log.levels.WARN)
+    end
+    local value = arg
+    if arg == "toggle" then
+      value = settings.effective "autoload" == "never" and "prompt" or "never"
+    end
+    local ok, err = settings.set("autoload", value)
+    report(ok, err, ('Autoload is now "%s"'):format(value))
   end,
   settings = function(args)
     if #args > 0 then
@@ -137,6 +155,9 @@ function M.complete(arglead, cmdline, _)
   end
   if sub == "autosave" and n == 3 then
     return starting_with({ "off", "on", "toggle" }, arglead)
+  end
+  if sub == "autoload" and n == 3 then
+    return starting_with({ "always", "never", "prompt", "toggle" }, arglead)
   end
   return {}
 end
