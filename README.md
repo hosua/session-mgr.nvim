@@ -104,8 +104,7 @@ Reload with :SessionMgr load coolio  or  <leader>sl
 
 The key in that message is the one **you** mapped (see [Keymaps](#keymaps)),
 not a hardcoded default. After saving the `default` session the hint says
-`:SessionMgr load!` only while autosave is off. With autosave on, `load!`
-would pick `autosave`, so the hint says `:SessionMgr load default`.
+`:SessionMgr load!`, since a session you just saved is the latest one.
 
 ## Commands
 
@@ -118,7 +117,7 @@ One command, with completion for subcommands and session names.
 | `:SessionMgr save!` | Save the `default` session. |
 | `:SessionMgr load` | Open the picker for this project. |
 | `:SessionMgr load {name}` | Load `{name}`. |
-| `:SessionMgr load!` | Load `autosave` while [autosave](#autosave) is on and `autosave.vim` exists, else `default`. With autosave off only `default` counts. Warns if nothing fits. |
+| `:SessionMgr load!` | Load the most recently saved session (autosave excluded; autosave.vim only when nothing else exists and [autosave](#autosave) is on). Warns if nothing fits. |
 | `:SessionMgr all` | Open the picker for all projects. |
 | `:SessionMgr procs` | Open the picker straight on the Processes tab. |
 | `:SessionMgr autosave [on\|off\|toggle]` | Switch [autosave](#autosave) for this Neovim. No argument toggles. |
@@ -174,15 +173,15 @@ Details that matter:
   one to save wins.
 - To re-save the active session on exit and before switching to another one
   (the old `autosave` behaviour), set `resave_active = true`.
-- `:SessionMgr load!` and `<leader>sL` load `autosave` while autosave is on
-  and `autosave.vim` exists, else `default`. With autosave off only `default`
-  counts, even if `autosave.vim` exists. If nothing fits you get a warning:
-  `No "autosave" or "default" session for <project>` with autosave on, or
-  `No "default" session for <project>` with it off (plus `. Autosave is off,
-  so autosave.vim is skipped: :SessionMgr load autosave` when that file
-  exists). An explicit name such as `:SessionMgr load default` loads exactly
+- `:SessionMgr load!` and `<leader>sL` load the most recently saved session
+  (newest save time), not counting `autosave`. `default` is an ordinary name
+  here. With no other session, `autosave` is used while autosave is on. If
+  nothing fits you get a warning: `No session for <project>`, or with
+  autosave off and only `autosave.vim` present `No saved session for
+  <project>. Autosave is off, so autosave.vim is skipped: :SessionMgr load
+  autosave`. An explicit name such as `:SessionMgr load default` loads exactly
   that session.
-- At startup the plugin offers this project's `autosave.vim` when nvim starts
+- At startup the plugin offers this project's most recently saved session (the same pick as `load!`) when nvim starts
   with no file arguments, no named or modified buffer, no active session and
   no float focused. It waits for `VimEnter` and a UI, so a start screen draws
   first and a headless run never offers it. It happens once per Neovim. What
@@ -202,8 +201,8 @@ Details that matter:
       alacritty need a key mapping. `Y` and `N` work everywhere.
     - `q` and Esc start empty without saving anything.
 
-    Loading gives `Loaded autosave (<project>). You can start a new session
-    with <key>`. Starting empty gives a toast `Autosave not loaded. Load it
+    Loading gives `Loaded <session> (<project>). You can start a new session
+    with <key>`. Starting empty gives a toast `Session <session> not loaded. Load it
     later with <key>`. A saved answer adds a second line, `Autoload is now
     "always". Change it with :SessionMgr settings`.
   - `"always"`: loads it without asking.
@@ -213,7 +212,7 @@ Details that matter:
   (or `<cmd>SessionMgr load!<cr>` for the second one), else the command. To
   opt out entirely, set `autosave = false` or start nvim with a file.
 
-  ![The startup question "Load your last autosaved session?" with the rows Project, Why, Session and Saved, a hint line, the rows Load it and Start empty (highlighted), and the key legend in the bottom border](docs/media/autoload.png)
+  ![The startup question "Load your last session?" with the rows Project, Why, Session and Saved, a hint line, the rows Load it and Start empty (highlighted), and the key legend in the bottom border](docs/media/autoload.png)
 
 - `:SessionMgr new` starts empty. It asks about unsaved buffers and running
   terminals first (`write all & clear`, `discard & clear`; cancel keeps
@@ -348,7 +347,7 @@ map("n", "<leader>sa", "<cmd>SessionMgr autosave<cr>", { desc = "session autosav
 map("n", "<leader>sA", "<cmd>SessionMgr all<cr>",   { desc = "session load (all projects)" })
 map("n", "<leader>sn", "<cmd>SessionMgr new<cr>",  { desc = "session new (start empty)" })
 map("n", "<leader>sS", "<cmd>SessionMgr save!<cr>", { desc = "session save default" })
-map("n", "<leader>sL", "<cmd>SessionMgr load!<cr>", { desc = "session load autosave or default" })
+map("n", "<leader>sL", "<cmd>SessionMgr load!<cr>", { desc = "session load latest" })
 ```
 
 `keymaps = true` does not install a key for the Processes tab. If you want
@@ -383,7 +382,7 @@ the command (or set `hints.load_key`).
 | `<CR>`, double-click | load |
 | click | select |
 | `r` | rename |
-| `d` | delete (asks; the `default` session asks twice, and the second prompt says `load!` then only finds `autosave` while autosave is on) |
+| `d` | delete (asks; the `default` session asks twice, and the second prompt says `load!` opens the most recently saved session, not this name) |
 | `p` | show / hide the preview pane |
 | `?` | help |
 | `q` `<Esc>` | close (the first `<Esc>` clears an active filter) |
@@ -443,8 +442,10 @@ test, so it cannot drift.
 require("session-mgr").setup {
   -- Where sessions live: <root>/<escaped project root>/<name>.vim
   root = vim.fn.stdpath "data" .. "/sessions",
-  -- The session `:SessionMgr save!` writes. `load!` loads it too, unless
-  -- autosave is on and autosave.vim exists. Always listed first.
+  -- The session `:SessionMgr save!` writes. Always listed first. `load!` and
+  -- autoload do not open it by name: they open the most recently saved
+  -- session (newest save time, autosave excluded; autosave.vim only when
+  -- nothing else exists and autosave is on).
   default_name = "default",
   -- Write the current layout to this project's "autosave" session
   -- (autosave.vim) every autosave_interval seconds, on exit, and before a
@@ -452,7 +453,8 @@ require("session-mgr").setup {
   -- start screen never overwrites it. Leaves the active session alone.
   autosave = true,
   autosave_interval = 300, -- seconds; 0 = only on exit and before a load
-  -- Starting nvim with no files in a project that has an autosave.vim:
+  -- Starting nvim with no files in a project that has a session (the latest
+  -- one is offered):
   -- "prompt" asks first (default is No), "always" loads it without asking,
   -- false never offers it. Needs autosave = true. A value saved in
   -- settings.json (Y, N or `:SessionMgr settings`) wins over "prompt" and
@@ -799,7 +801,7 @@ vim.api.nvim_create_autocmd("User", {
 ```
 
 Lua API: `require("session-mgr").save(name?)`, `.load(name?, on_done?)` (no
-name picks `autosave` or `default` like `load!`), `.new(on_done?)`,
+name picks the latest session like `load!`), `.new(on_done?)`,
 `.rename(old, new)`, `.delete(name)`, `.names()`, `.active()`,
 `.set_autosave(on)`, `.toggle_autosave()`.
 

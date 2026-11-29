@@ -17,7 +17,7 @@ smoke_start 120 30 env SMOKE_ROOT="$SMOKE_ROOT" nvim --clean -u "$INIT"
 smoke_keys ':SessionMgr settings' Enter
 smoke_expect 'SessionMgr settings' || rc=1
 smoke_expect 'autoload +prompt \(setup\)' || rc=1
-smoke_expect 'j/k move +Enter cycle +x reset +e edit file +q/<Esc> dismiss ─*╯' || rc=1
+smoke_expect 'j/k/↑/↓ move +gg/G first/last +Enter cycle +x reset +e edit file +q/<Esc> dismiss ─*╯' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 
 echo "-- Enter cycles to always and writes the file"

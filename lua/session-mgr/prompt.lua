@@ -133,14 +133,14 @@ local function yes_no(opts, cb)
   vim.keymap.set("n", "<CR>", "n", { buffer = f.buf, remap = true, nowait = true })
 end
 
---- Ask whether to load the autosave. A function field so tests can stub it.
+--- Ask whether to load the latest session. A function field so tests can stub it.
 --- `cb(yes, remember)`: remember is true after Y, N or Shift+Enter, and
 --- means "always" (yes) or "never" (no). Cancelling is `cb(false, false)`.
 --- @param info SessionMgrAutoloadInfo
 --- @param cb fun(yes: boolean, remember: boolean)
 function M.ask_autoload(info, cb)
   require("session-mgr.ui.style").confirm {
-    title = "Load your last autosaved session?",
+    title = "Load your last session?",
     menu = true,
     default = 2,
     lines = M.autoload_lines(info),

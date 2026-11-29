@@ -41,7 +41,7 @@ fi
 echo "-- run 2: plain nvim asks; y loads, then <leader>sn"
 live_nvim 140 32
 sleep 1
-smoke_expect 'Load your last autosaved session' || rc=1
+smoke_expect 'Load your last session' || rc=1
 smoke_expect 'Why +git root' || rc=1
 smoke_expect 'Session +autosave.vim' || rc=1
 smoke_expect 'Saved +' || rc=1
@@ -63,10 +63,10 @@ sleep 1
 echo "-- run 2b: plain nvim asks; Enter (the default) leaves nvim empty"
 live_nvim 140 32
 sleep 1
-smoke_expect 'Load your last autosaved session' || rc=1
+smoke_expect 'Load your last session' || rc=1
 smoke_keys Enter
 sleep 1
-smoke_expect 'Autosave not loaded. Load it later with <leader>sL' || rc=1
+smoke_expect 'Session autosave not loaded. Load it later with <leader>sL' || rc=1
 smoke_reject 'alpha' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 smoke_keys ':qa!' Enter
@@ -95,7 +95,7 @@ smoke_keys ':qa!' Enter
 sleep 1
 live_nvim 140 32
 sleep 2
-smoke_reject 'Load your last autosaved session' || rc=1
+smoke_reject 'Load your last session' || rc=1
 smoke_expect 'alpha' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
@@ -120,7 +120,7 @@ smoke_keys ':qa!' Enter
 sleep 1
 live_nvim 140 32
 sleep 2
-smoke_reject 'Load your last autosaved session' || rc=1
+smoke_reject 'Load your last session' || rc=1
 smoke_reject 'alpha' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
@@ -140,7 +140,7 @@ before=$(sha256sum "${LIVE_TMP}"/data/nvim/sessions/*/autosave.vim)
 echo "fix: something" >.git/COMMIT_EDITMSG
 live_nvim 140 32 .git/COMMIT_EDITMSG
 sleep 1
-smoke_reject 'Load your last autosaved session' || rc=1
+smoke_reject 'Load your last session' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
 after=$(sha256sum "${LIVE_TMP}"/data/nvim/sessions/*/autosave.vim)
