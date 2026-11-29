@@ -147,7 +147,18 @@ end
 
 --- @return table[]
 function M.visible(s)
-  return M.filter(s.all, s.filters)
+  local rows = M.filter(s.all, s.filters)
+  -- Directory order is not stable: sort so the cursor and tests are repeatable.
+  table.sort(rows, function(x, y)
+    if x.label ~= y.label then
+      return x.label:lower() < y.label:lower()
+    end
+    if x.name ~= y.name then
+      return x.name:lower() < y.name:lower()
+    end
+    return x.key < y.key
+  end)
+  return rows
 end
 
 --- @return table|nil row under the cursor

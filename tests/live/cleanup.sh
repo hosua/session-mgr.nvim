@@ -31,7 +31,7 @@ sleep 1
 smoke_expect 'Clean up sessions' || rc=1
 smoke_expect 'all projects' || rc=1
 smoke_expect '\[x\] .*old-one' || rc=1
-smoke_expect 'j/k move +␣ mark +a/A all/none +n never used +o older +m name +p project +c clear +t this project +⏎ delete +q close' || rc=1
+smoke_expect 'j/k move +␣ mark +a/A all/none +n never used +o older +m name +p project +c clear +t this project +⏎/d delete +q/Esc close' || rc=1
 smoke_reject '<CR>|<Space>' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 
