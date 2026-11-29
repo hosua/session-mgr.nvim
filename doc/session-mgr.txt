@@ -10,7 +10,8 @@ Commands, keys and options are documented in README.md. In short:
 
 A project is the git root, else the nearest parent with a marker file
 (`.hg`, `.session-root`), else your home directory. A plain `nvim` in a
-project with an autosave.vim asks before loading it (option `autoload`), with a
+project with a saved session asks before loading the most recently saved
+one (option `autoload`), with a
 menu: j/k move over "Load it" and "Start empty" (starts on the second), Enter
 picks the highlighted row, y loads, n starts empty, q and Esc start empty. Y
 (always load), N (never ask) and Shift+Enter (the highlighted row) also save

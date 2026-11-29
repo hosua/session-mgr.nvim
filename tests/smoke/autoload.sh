@@ -26,7 +26,7 @@ sleep 1
 echo "-- run 2: plain nvim asks; the layout, then Enter answers no"
 smoke_start 120 30 env SMOKE_ROOT="$SMOKE_ROOT" nvim --clean -u "$INIT"
 sleep 1
-smoke_expect 'Load your last autosaved session\?' || rc=1
+smoke_expect 'Load your last session\?' || rc=1
 smoke_expect 'Project +~?/.*/work' || rc=1
 smoke_expect 'Why +marker \.session-root' || rc=1
 smoke_expect 'Session +autosave\.vim' || rc=1
@@ -36,7 +36,7 @@ smoke_expect '│ +Load it +│' || rc=1
 smoke_expect '│ +Start empty +│' || rc=1
 smoke_expect 'j/k move +⏎ pick +⇧⏎ pick\+remember +y load +n skip +Y always +N never +q/Esc cancel ─*╯' || rc=1
 smoke_keys Enter
-smoke_expect 'Autosave not loaded\. Load it later with <leader>sL|:SessionMgr load!' || rc=1
+smoke_expect 'Session autosave not loaded\. Load it later with <leader>sL|:SessionMgr load!' || rc=1
 smoke_reject '^hi *$' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 smoke_keys ':qa!' Enter
@@ -45,10 +45,10 @@ sleep 1
 echo "-- run 3: gg and the arrows leave the highlight on Start empty"
 smoke_start 120 30 env SMOKE_ROOT="$SMOKE_ROOT" nvim --clean -u "$INIT"
 sleep 1
-smoke_expect 'Load your last autosaved session\?' || rc=1
+smoke_expect 'Load your last session\?' || rc=1
 smoke_keys g g Up Up Home
 smoke_keys Enter
-smoke_expect 'Autosave not loaded' || rc=1
+smoke_expect 'Session autosave not loaded' || rc=1
 smoke_reject 'Loaded autosave' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
@@ -85,7 +85,7 @@ smoke_keys ':qa' Enter
 sleep 1
 smoke_start 120 30 env SMOKE_ROOT="$SMOKE_ROOT" nvim --clean -u "$INIT"
 sleep 1
-smoke_reject 'Load your last autosaved session' || rc=1
+smoke_reject 'Load your last session' || rc=1
 smoke_expect '^hi *$' || rc=1
 smoke_expect 'Loaded autosave' || rc=1
 smoke_keys ':qa' Enter
@@ -102,7 +102,7 @@ smoke_keys ':qa!' Enter
 sleep 1
 smoke_start 120 30 env SMOKE_ROOT="$SMOKE_ROOT" nvim --clean -u "$INIT"
 sleep 1
-smoke_reject 'Load your last autosaved session' || rc=1
+smoke_reject 'Load your last session' || rc=1
 smoke_reject '^hi *$' || rc=1
 smoke_keys ':qa!' Enter
 
