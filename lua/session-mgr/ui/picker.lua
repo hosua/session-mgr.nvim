@@ -295,7 +295,12 @@ local function delete_current()
     ask("Delete session?", {}, function()
       if row.name == cfg.default_name and cfg.confirm.delete_default_twice then
         ask("Really delete the DEFAULT session?", {
-          { { "  <leader>sL / :SessionMgr load! then only finds autosave, while autosave is on.", "SessionMgrWarn" } },
+          {
+            {
+              "  <leader>sL / :SessionMgr load! opens the most recently saved session, not this name.",
+              "SessionMgrWarn",
+            },
+          },
         }, really, done)
       else
         really()
