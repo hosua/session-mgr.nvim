@@ -7,6 +7,7 @@ Commands, keys and options are documented in README.md. In short:
 :SessionMgr procs           open the Processes tab
 :SessionMgr cleanup [all|project]  bulk-delete sessions (also C in the picker)
 :SessionMgr settings        permanent options (autoload) and their source
+:SessionMgr autoload [prompt|always|never|toggle]  set the startup question (saved)
 :checkhealth session-mgr    check Neovim, popup.nvim, plenary.nvim and storage
 
 A project is the git root, else the nearest parent with a marker file

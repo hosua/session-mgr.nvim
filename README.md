@@ -89,10 +89,10 @@ first `:SessionMgr` and nothing is autosaved before that.
 | Press | What happens |
 |---|---|
 | `<leader>sS` | Save this project's `default` session. No prompt, no overwrite warning. |
-| `<leader>sL` | Load `autosave` while [autosave](#autosave) is on and `autosave.vim` exists, else `default`. |
+| `<leader>sL` | Pick from every project's sessions. |
 | `<leader>ss` | Name a session in the save popup. |
 | `<leader>sl` | Pick one of this project's sessions. |
-| `<leader>sA` | Pick from every project's sessions. |
+| `<leader>sA` | Switch `autoload` on or off (`:SessionMgr autoload`). |
 | `<leader>sa` | Switch [autosave](#autosave) on or off for this Neovim. |
 | `<leader>sn` | Start a new, empty session. |
 
@@ -122,6 +122,7 @@ One command, with completion for subcommands and session names.
 | `:SessionMgr all` | Open the picker for all projects. |
 | `:SessionMgr procs` | Open the picker straight on the Processes tab. |
 | `:SessionMgr autosave [on\|off\|toggle]` | Switch [autosave](#autosave) for this Neovim. No argument toggles. |
+| `:SessionMgr autoload [prompt\|always\|never\|toggle]` | Set the startup question (`autoload`) and save it to `settings.json`, as the settings menu does. No argument toggles: `never` becomes `prompt`, anything else becomes `never`. If `setup()` locks it (`autoload = false` or `autosave = false`), it warns and changes nothing. |
 | `:SessionMgr cleanup [all\|project]` | Bulk-delete sessions (also `C` in the picker). See [Clean up sessions](#clean-up-sessions). |
 | `:SessionMgr settings` | Open the [settings](#settings) menu: the permanent options and where each value comes from. |
 | `:SessionMgr new` | Start an empty session: wipe every buffer, close other tabs and windows, clear the active session. Asks about unsaved buffers first. |
@@ -175,7 +176,7 @@ Details that matter:
   one to save wins.
 - To re-save the active session on exit and before switching to another one
   (the old `autosave` behaviour), set `resave_active = true`.
-- `:SessionMgr load!` and `<leader>sL` load the most recently saved session
+- `:SessionMgr load!` loads the most recently saved session
   (newest save time), not counting `autosave`. `default` is an ordinary name
   here. With no other session, `autosave` is used while autosave is on. If
   nothing fits you get a warning: `No session for <project>`, or with
@@ -383,10 +384,10 @@ local map = vim.keymap.set
 map("n", "<leader>ss", "<cmd>SessionMgr save<cr>",  { desc = "session save as (named)" })
 map("n", "<leader>sl", "<cmd>SessionMgr load<cr>",  { desc = "session load (this project)" })
 map("n", "<leader>sa", "<cmd>SessionMgr autosave<cr>", { desc = "session autosave on/off" })
-map("n", "<leader>sA", "<cmd>SessionMgr all<cr>",   { desc = "session load (all projects)" })
+map("n", "<leader>sA", "<cmd>SessionMgr autoload<cr>", { desc = "session autoload on/off" })
 map("n", "<leader>sn", "<cmd>SessionMgr new<cr>",  { desc = "session new (start empty)" })
 map("n", "<leader>sS", "<cmd>SessionMgr save!<cr>", { desc = "session save default" })
-map("n", "<leader>sL", "<cmd>SessionMgr load!<cr>", { desc = "session load latest" })
+map("n", "<leader>sL", "<cmd>SessionMgr all<cr>", { desc = "session load (all projects)" })
 ```
 
 `keymaps = true` does not install a key for the Processes tab. If you want
@@ -660,10 +661,10 @@ default is used.
   name plus a shortened path (`~/path/to/long…/projectA`).
 - Every directory under your home that has no git root or marker shares the
   home project, so `<leader>sl` lists the same sessions from all of them.
-  `<leader>sA` lists and loads any project from anywhere, because each
+  `<leader>sL` lists and loads any project from anywhere, because each
   session restores its own directory (`curdir`).
 - Sessions saved earlier under a non-git directory stay listed under
-  `<leader>sA` and still load, but they are no longer detected automatically
+  `<leader>sL` and still load, but they are no longer detected automatically
   from that directory, because it now resolves to the home project. Set
   `project.fallback = "cwd"` if you want them found again.
 - Each git **worktree** is its own project. That is deliberate: its files
@@ -863,14 +864,14 @@ active session.
   buffer, no active session and a UI (not headless). In a directory that
   needs approval it also needs an earlier `y` (see [Directories that need
   approval](#directories-that-need-approval)).
-- **I answered n and want the autosave back.** Run `:SessionMgr load!` or
-  `<leader>sL`. The toast after `n` names the key.
+- **I answered n and want the autosave back.** Run `:SessionMgr load!`. The
+  toast after `n` names it.
 - **I pressed N and the question never comes back.** `N` saved `autoload =
   "never"`. Run `:SessionMgr settings` and press `x` (or Enter to cycle).
 - **Shift+Enter does nothing.** Your terminal sends the same code as Enter.
   Use `Y` or `N`, or enable the kitty keyboard protocol.
 - **My sessions from a non-git folder are gone from `<leader>sl`.** That
-  folder now belongs to the home project. Find them with `<leader>sA`, or set
+  folder now belongs to the home project. Find them with `<leader>sL`, or set
   `project.fallback = "cwd"`.
 - **Edits to the plugin do nothing.** `:checkhealth session-mgr` shows the
   loaded path; it should be `~/dev/session-mgr.nvim`. Check that checkout is

@@ -13,10 +13,10 @@ local DEFAULT_KEYS = {
   { "<leader>ss", "save", "session save as" },
   { "<leader>sl", "load", "session load picker" },
   { "<leader>sa", "autosave", "session autosave on/off" },
-  { "<leader>sA", "all", "session picker, all projects" },
+  { "<leader>sA", "autoload", "session autoload on/off" },
   { "<leader>sn", "new", "session new (start empty)" },
   { "<leader>sS", "save!", "session save default" },
-  { "<leader>sL", "load!", "session load latest" },
+  { "<leader>sL", "all", "session picker, all projects" },
 }
 
 --- "300s" reads worse than "5m": whole minutes as minutes, else seconds.

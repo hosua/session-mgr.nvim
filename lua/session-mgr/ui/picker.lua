@@ -294,7 +294,7 @@ local function delete_current()
         ask("Really delete the DEFAULT session?", {
           {
             {
-              "  <leader>sL / :SessionMgr load! opens the most recently saved session, not this name.",
+              "  :SessionMgr load! opens the most recently saved session, not this name.",
               "SessionMgrWarn",
             },
           },
