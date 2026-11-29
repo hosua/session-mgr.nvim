@@ -7,8 +7,10 @@ local M = {}
 M.defaults = {
   -- Where sessions live: <root>/<escaped project root>/<name>.vim
   root = vim.fn.stdpath "data" .. "/sessions",
-  -- The session `:SessionMgr save!` writes. `load!` loads it too, unless
-  -- autosave is on and autosave.vim exists. Always listed first.
+  -- The session `:SessionMgr save!` writes. Always listed first. `load!` and
+  -- autoload do not open it by name: they open the most recently saved
+  -- session (newest save time, autosave excluded; autosave.vim only when
+  -- nothing else exists and autosave is on).
   default_name = "default",
   -- Write the current layout to this project's "autosave" session
   -- (autosave.vim) every autosave_interval seconds, on exit, and before a
@@ -16,7 +18,8 @@ M.defaults = {
   -- start screen never overwrites it. Leaves the active session alone.
   autosave = true,
   autosave_interval = 300, -- seconds; 0 = only on exit and before a load
-  -- Starting nvim with no files in a project that has an autosave.vim:
+  -- Starting nvim with no files in a project that has a session (the latest
+  -- one is offered):
   -- "prompt" asks first (default is No), "always" loads it without asking,
   -- false never offers it. Needs autosave = true. A value saved in
   -- settings.json (Y, N or `:SessionMgr settings`) wins over "prompt" and

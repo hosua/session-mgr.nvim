@@ -66,7 +66,7 @@ describe("round trip", function()
     eq(1, row.uses)
   end)
 
-  it("save with no name uses the default session; the hint says load! only with autosave off", function()
+  it("save with no name uses the default session; the hint says load!", function()
     workspace()
     local cfg = config.resolve { root = tmpdir(), autosave = false }
     vim.cmd "edit a.txt"
@@ -75,7 +75,7 @@ describe("round trip", function()
     ok(msgs[#msgs]:find(":SessionMgr load!", 1, true), msgs[#msgs])
     config.resolve { root = cfg.root }
     ok(sm.save())
-    ok(msgs[#msgs]:find(":SessionMgr load default", 1, true), msgs[#msgs])
+    ok(msgs[#msgs]:find(":SessionMgr load!", 1, true), msgs[#msgs])
   end)
 
   it("replace = false keeps what was open", function()
@@ -452,15 +452,57 @@ describe("load! with no name", function()
     vim.cmd "silent! %bwipeout! | edit c.txt"
   end
 
-  it("prefers autosave while autosave is on", function()
-    setup()
+  --- Pin each session's `updated` time (epoch seconds).
+  local function stamp(root, times)
+    local p = project.detect()
+    for name, t in pairs(times) do
+      require("session-mgr.store").update(root, p, function(idx)
+        idx.sessions[name].updated = t
+      end)
+    end
+  end
+
+  it("a named save newer than autosave wins", function()
+    local root = setup()
     both()
+    stamp(root, { default = 2000, autosave = 1000 })
     sm.load()
-    eq({ "b.txt" }, open_names())
-    eq("autosave", sm.active().name)
+    eq({ "a.txt" }, open_names())
+    eq("default", sm.active().name)
   end)
 
-  it("loads default when autosave is off, even with autosave.vim present", function()
+  it("a named save older than autosave still wins over autosave", function()
+    local root = setup()
+    both()
+    stamp(root, { default = 1000, autosave = 2000 })
+    sm.load()
+    eq({ "a.txt" }, open_names())
+    eq("default", sm.active().name)
+  end)
+
+  it("the most recent of two named saves wins", function()
+    local root = setup()
+    vim.cmd "edit a.txt"
+    sm.save "one"
+    vim.cmd "silent! %bwipeout! | edit b.txt"
+    sm.save "two"
+    vim.cmd "silent! %bwipeout! | edit c.txt"
+    stamp(root, { one = 3000, two = 2000 })
+    eq("one", require("session-mgr.session").default_target(project.detect()))
+    stamp(root, { one = 1000, two = 2000 })
+    sm.load()
+    eq({ "b.txt" }, open_names())
+    eq("two", sm.active().name)
+  end)
+
+  it("only autosave present falls back to autosave", function()
+    setup()
+    vim.cmd "edit b.txt"
+    session.autosave()
+    eq("autosave", session.default_target(project.detect()))
+  end)
+
+  it("loads a named session when autosave is off, even with autosave.vim present", function()
     setup()
     both()
     require("session-mgr").set_autosave(false, { quiet = true })
@@ -494,7 +536,7 @@ describe("load! with no name", function()
       loaded = okk
     end)
     eq(false, loaded)
-    ok(msgs[#msgs]:find('No "autosave" or "default" session for', 1, true), msgs[#msgs])
+    ok(msgs[#msgs]:find("No session for", 1, true), msgs[#msgs])
 
     vim.cmd "edit b.txt"
     session.autosave()
@@ -599,7 +641,7 @@ describe("autoload at startup", function()
     end)
     eq({}, open_names())
     eq(nil, sm.active())
-    eq({ "Autosave not loaded. Load it later with :SessionMgr load!" }, msgs)
+    eq({ "Session autosave not loaded. Load it later with :SessionMgr load!" }, msgs)
   end)
 
   it("autoload = always loads without asking", function()

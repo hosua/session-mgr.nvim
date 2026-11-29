@@ -34,12 +34,12 @@ for k in n Escape q; do
     echo "-- answer ${k}"
     live_nvim 140 32
     sleep 1
-    smoke_expect 'Load your last autosaved session' || rc=1
+    smoke_expect 'Load your last session' || rc=1
     smoke_expect 'Why +marker \.session-root' || rc=1
     smoke_expect 'Project +~/mark' || rc=1
     smoke_keys "${k}"
     sleep 1
-    smoke_expect 'Autosave not loaded. Load it later with' || rc=1
+    smoke_expect 'Session autosave not loaded. Load it later with' || rc=1
     smoke_reject 'one' || rc=1
     smoke_reject 'E[0-9]+:' || rc=1
     smoke_keys ':qa!' Enter

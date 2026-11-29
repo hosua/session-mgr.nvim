@@ -16,7 +16,7 @@ local DEFAULT_KEYS = {
   { "<leader>sA", "all", "session picker, all projects" },
   { "<leader>sn", "new", "session new (start empty)" },
   { "<leader>sS", "save!", "session save default" },
-  { "<leader>sL", "load!", "session load autosave or default" },
+  { "<leader>sL", "load!", "session load latest" },
 }
 
 --- "300s" reads worse than "5m": whole minutes as minutes, else seconds.
@@ -174,8 +174,8 @@ function M.save(name)
   return result[1], result[2]
 end
 
---- Load the current project's session `name`. nil/"" picks one: autosave
---- while autosave is on and autosave.vim exists, else the default session.
+--- Load the current project's session `name`. nil/"" picks the most recently
+--- saved one (see session.default_target).
 --- @param name string|nil
 --- @param on_done fun(ok: boolean)|nil
 function M.load(name, on_done)

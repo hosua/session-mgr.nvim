@@ -55,14 +55,15 @@ fi
 echo "-- <leader>sL: autosave, then default"
 smoke_keys ':lua require("session-mgr.autosave").start(300000)' Enter
 smoke_type ' sS'
-smoke_expect 'Reload with :SessionMgr load default' || rc=1
+smoke_expect 'Reload with :SessionMgr load!' || rc=1
 echo bravo >b.txt
 echo charlie >c.txt
 smoke_keys ':e b.txt | lua require("session-mgr.session").autosave()' Enter
 smoke_keys ':e c.txt' Enter
 smoke_type ' sL'
-smoke_expect 'Loaded autosave' || rc=1
-smoke_expect 'bravo' || rc=1
+smoke_expect 'Loaded default' || rc=1
+smoke_expect 'hello' || rc=1
+smoke_reject 'bravo' || rc=1
 smoke_type ' sa'
 smoke_expect 'Autosave off' || rc=1
 smoke_type ' sL'

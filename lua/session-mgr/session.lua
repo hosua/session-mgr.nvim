@@ -78,11 +78,10 @@ local function reopen_tree()
 end
 
 --- The "Reload with ..." line, naming the key the user really has. load!
---- means "default" only while autosave is off: when it is on, load! prefers
---- autosave.vim.
+--- opens the latest session, which a save of "default" has just become.
 local function reload_hint(name)
   local cfg = config.get()
-  local cmd = (name == cfg.default_name and not cfg.autosave) and ":SessionMgr load!" or (":SessionMgr load " .. name)
+  local cmd = (name == cfg.default_name) and ":SessionMgr load!" or (":SessionMgr load " .. name)
   local key = hints.key_for "load"
   return key and ("Reload with %s  or  %s"):format(cmd, key) or ("Reload with " .. cmd)
 end
@@ -238,30 +237,38 @@ function M.ensure_approved(project, cb)
   end)
 end
 
---- Which session `load!` (no name) opens in `project`: autosave.vim while
---- autosave is on and the file exists, else the default session if it
---- exists. With autosave off only the default session counts.
+--- Which session `load!` (no name) and the startup autoload open in
+--- `project`: the most recently saved one (newest `updated`), not counting
+--- autosave. "default" is an ordinary name here. With no other session,
+--- autosave.vim, while autosave is on.
 --- @param project SessionMgrProject
---- @return string|nil name, string|nil why  why: the message when neither fits
+--- @return string|nil name, string|nil why  why: the message when nothing fits
 function M.default_target(project)
   local cfg = config.get()
-  local has = function(name)
-    return store.exists(cfg.root, project.key, name)
+  local idx = store.read(cfg.root, project.key, project)
+  local best, best_t
+  for name, e in pairs(idx.sessions) do
+    if name ~= M.AUTOSAVE_NAME then
+      local t = e.updated or 0
+      if not best or t > best_t or (t == best_t and name < best) then
+        best, best_t = name, t
+      end
+    end
   end
-  if cfg.autosave and has(M.AUTOSAVE_NAME) then
-    return M.AUTOSAVE_NAME
+  if best then
+    return best
   end
-  if has(cfg.default_name) then
-    return cfg.default_name
+  if idx.sessions[M.AUTOSAVE_NAME] then
+    if cfg.autosave then
+      return M.AUTOSAVE_NAME
+    end
+    return nil,
+      ("No saved session for %s. Autosave is off, so autosave.vim is skipped: :SessionMgr load %s"):format(
+        project_mod.describe(project),
+        M.AUTOSAVE_NAME
+      )
   end
-  if cfg.autosave then
-    return nil, ("No %q or %q session for %s"):format(M.AUTOSAVE_NAME, cfg.default_name, project_mod.describe(project))
-  end
-  local why = ("No %q session for %s"):format(cfg.default_name, project_mod.describe(project))
-  if has(M.AUTOSAVE_NAME) then
-    why = why .. (". Autosave is off, so autosave.vim is skipped: :SessionMgr load %s"):format(M.AUTOSAVE_NAME)
-  end
-  return nil, why
+  return nil, ("No session for %s"):format(project_mod.describe(project))
 end
 
 --- Source `file`, after proving it lives under the sessions root: a session
@@ -391,7 +398,7 @@ local function fresh_start()
   return vim.api.nvim_win_get_config(0).relative == ""
 end
 
---- Offer this project's autosave.vim once nvim has started without files.
+--- Offer this project's latest session (default_target) once nvim has started without files.
 --- What happens comes from settings.effective("autoload"): "prompt" asks
 --- first (default No), "always" loads it, "never" does nothing (so does
 --- setup() with autoload = false or autosave off). Y, N and Shift+Enter in
@@ -409,19 +416,20 @@ function M.autoload(on_done)
     return on_done(false)
   end
   local project = project_mod.detect()
-  if
-    not store.exists(cfg.root, project.key, M.AUTOSAVE_NAME)
-    or (project.kind == "pending" and approved.is_declined(project.root))
-  then
+  if project.kind == "pending" and approved.is_declined(project.root) then
+    return on_done(false)
+  end
+  if not M.default_target(project) then
     return on_done(false)
   end
 
   -- `extra` is a second line for the message: what a remembered answer set.
-  local function load(p, extra)
-    M.load(p, M.AUTOSAVE_NAME, function(ok)
+  local function load(p, target, extra)
+    M.load(p, target, function(ok)
       if ok then
         notify(
-          ("Loaded autosave (%s). You can start a new session with %s"):format(
+          ("Loaded %s (%s). You can start a new session with %s"):format(
+            target,
             project_mod.describe(p),
             key_or_cmd "new"
           ) .. (extra and ("\n" .. extra) or "")
@@ -435,13 +443,17 @@ function M.autoload(on_done)
     if not p or not fresh_start() then
       return on_done(false)
     end
-    if mode == "always" then
-      return load(p)
+    local target = M.default_target(p)
+    if not target then
+      return on_done(false)
     end
-    local saved = store.read(cfg.root, p.key, p).sessions[M.AUTOSAVE_NAME]
+    if mode == "always" then
+      return load(p, target)
+    end
+    local saved = store.read(cfg.root, p.key, p).sessions[target]
     require("session-mgr.prompt").ask_autoload({
       project = p,
-      name = M.AUTOSAVE_NAME,
+      name = target,
       saved = saved and saved.updated,
       now = os.time(),
       home = vim.uv.os_homedir(),
@@ -457,10 +469,11 @@ function M.autoload(on_done)
         end
       end
       if yes and fresh_start() then
-        return load(p, extra)
+        return load(p, target, extra)
       end
       notify(
-        ("Autosave not loaded. Load it later with %s"):format(key_or_cmd "load!") .. (extra and ("\n" .. extra) or "")
+        ("Session %s not loaded. Load it later with %s"):format(target, key_or_cmd "load!")
+          .. (extra and ("\n" .. extra) or "")
       )
       on_done(false)
     end)
