@@ -1,0 +1,26 @@
+╭──────────────────────────────────────── Session manager ─────────────────────────────────────────╮
+│ 1 Sessions  2 Cleanup  3 Settings  4 Processes                                                   │
+│──────────────────────────────────────────────────────────────────────────────────────────────────│
+│▾ Status  (2)                                        │ Preview                                    │
+│  • Autosave  off                                    │  Nothing selected                          │
+│  • Autoload  prompt                                 │                                            │
+│                                                     │                                            │
+│▾ This project · repo-a  (1)                         │                                            │
+│  • default  125 loads · last 12h 5m ago             │                                            │
+│                                                     │                                            │
+│▾ Other projects  (1)                                │                                            │
+│  • No sessions in other projects                    │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+│                                                     │                                            │
+╰─── j/k move  J/K header  ⏎ select  / search  s save as  r rename  d delete  1-4 tab  q close ────╯

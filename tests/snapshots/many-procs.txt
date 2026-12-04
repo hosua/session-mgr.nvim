@@ -1,0 +1,26 @@
+╭──────────────────────────────────────── Session manager ─────────────────────────────────────────╮
+│ 1 Sessions  2 Cleanup  3 Settings  4 Processes                                                   │
+│──────────────────────────────────────────────────────────────────────────────────────────────────│
+│    Command                                   PID  Tree   PSS  Thr  CPU%                          │
+│    nvim                                      200   11G  2.9M    1     …                          │
+│    └─nvim --embed                            201   11G  9.4G    5     …                          │
+│      ├─terraform-ls serve                    210  276M  276M   31     …                          │
+│      └─node /srv/u/.local/share/nvim/mason…  220  1.3G  391M    7     …                          │
+│        └─/srv/u/.nvm/node --max-old-space-…  221  896M  896M   11     …                          │
+│    nvim run.js                               300  366M  2.9M    1     …                          │
+│    └─nvim --embed run.js                     301  363M  363M    5     …                          │
+│    nvim --headless --embed                   600   39M   39M    1     …                          │
+│    orphaned LSPs                                   63M                                           │
+│    └─node /srv/u/.local/share/nvim/mason/b…  400   63M   49M    3     …                          │
+│      └─/srv/u/.local/share/nvim/mason/bin/…  401   14M   14M   26     …                          │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰─ j/k move  ⏎ select  ␣ mark  / search  s sort  x term  X kill tree  r refresh  1-4 tab  q close ─╯

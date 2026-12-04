@@ -11,15 +11,16 @@
 set -uo pipefail
 export LIVE_ISOLATE="sessions"
 REAL_HOME=${HOME}
-# shellcheck source=/dev/null
-source "${LIVE_LIB:-${HOME}/.config/nvim/.claude/skills/nvim-create-and-integrate-plugin/scripts/live_lib.sh}"
+# shellcheck source=tests/live/_env.sh
+source "$(dirname "$0")/_env.sh"
 rc=0
 
-live_setup
+live_prepare
 # Fake $HOME inside the throwaway dir; the real config and caches stay reachable.
 export XDG_CONFIG_HOME="${REAL_HOME}/.config" XDG_CACHE_HOME="${REAL_HOME}/.cache"
 FAKE="${LIVE_TMP}/h/u"
 mkdir -p "${FAKE}/plain" "${FAKE}/mark/sub"
+live_fake_home_dev "${FAKE}"
 export HOME="${FAKE}"
 echo one >"${FAKE}/mark/a.txt"
 : >"${FAKE}/mark/.session-root"
@@ -33,7 +34,7 @@ sleep 1
 for k in n Escape q; do
     echo "-- answer ${k}"
     live_nvim 140 32
-    sleep 1
+    sleep 3
     smoke_expect 'Load your last session' || rc=1
     smoke_expect 'Why +marker \.session-root' || rc=1
     smoke_expect 'Project +~/mark' || rc=1
@@ -52,7 +53,7 @@ live_nvim 140 32 b.txt
 smoke_keys ':qa!' Enter
 sleep 1
 live_nvim 140 32
-sleep 1
+sleep 3
 smoke_expect 'Why +home' || rc=1
 smoke_expect 'Project +~ ' || rc=1
 smoke_keys n

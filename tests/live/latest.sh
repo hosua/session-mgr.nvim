@@ -7,10 +7,10 @@
 # the only session.
 set -uo pipefail
 export LIVE_ISOLATE="sessions"
-# shellcheck source=/dev/null
-source "${LIVE_LIB:-${HOME}/.config/nvim/.claude/skills/nvim-create-and-integrate-plugin/scripts/live_lib.sh}"
+# shellcheck source=tests/live/_env.sh
+source "$(dirname "$0")/_env.sh"
 rc=0
-live_setup
+live_prepare
 git init -q "${LIVE_PROJ}"
 echo alpha >a.txt
 echo bravo >b.txt

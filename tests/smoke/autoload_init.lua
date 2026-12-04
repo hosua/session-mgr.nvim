@@ -24,6 +24,17 @@ for _, p in ipairs {
     break
   end
 end
+-- opentui.nvim: the window, the dialogs and the toasts. OPENTUI_DIR, else the dev checkout.
+for _, p in ipairs {
+  vim.env.OPENTUI_DIR or "",
+  vim.fn.expand "~/dev/hosua/nvim/submodules/opentui.nvim",
+  vim.fn.expand "~/.local/share/nvim/lazy/opentui.nvim",
+} do
+  if p ~= "" and vim.uv.fs_stat(p .. "/lua/opentui/ui.lua") then
+    vim.opt.runtimepath:append(p)
+    break
+  end
+end
 vim.o.swapfile = false
 vim.g.mapleader = " "
 require("session-mgr").setup {

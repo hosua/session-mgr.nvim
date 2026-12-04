@@ -23,8 +23,24 @@ local function notify(msg, level)
   if not (cfg.notify or (level or 0) >= vim.log.levels.WARN) then
     return
   end
-  if cfg.toast and #vim.api.nvim_list_uis() > 0 then
-    require("session-mgr.ui.toast").show(msg, level)
+  local ok, ui = pcall(require, "opentui.ui")
+  if ok and cfg.toast and #vim.api.nvim_list_uis() > 0 then
+    local lvl = level or vim.log.levels.INFO
+    local lines = vim.split(msg, "\n", { plain = true })
+    local opts = {
+      level = lvl >= vim.log.levels.ERROR and "error" or lvl >= vim.log.levels.WARN and "warn" or "info",
+      timeout_ms = lvl >= vim.log.levels.WARN and 7000 or 4500,
+      position = "bottom_right",
+      -- A toast that survives the dialog or window that just closed (the cursor moves back).
+      close_on_activity = false,
+    }
+    if not pcall(ui.toast, lines, opts) then
+      -- An older core takes no close_on_activity: let the focus settle first.
+      opts.close_on_activity = nil
+      vim.defer_fn(function()
+        pcall(ui.toast, lines, opts)
+      end, 150)
+    end
   else
     vim.notify(msg, level or vim.log.levels.INFO, { title = TITLE })
   end
