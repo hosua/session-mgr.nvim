@@ -13,23 +13,22 @@ function M.check()
   -- Which copy is loaded matters when a dev checkout and a lazy clone coexist.
   local src = debug.getinfo(require("session-mgr").setup, "S").source:gsub("^@", "")
   h.info("loaded from " .. vim.fn.fnamemodify(src, ":~"))
-  for _, mod in ipairs { "popup", "plenary" } do
+  for _, mod in ipairs { "opentui", "popup", "plenary" } do
     if pcall(require, mod) then
       h.ok(mod .. ".nvim found")
     else
       h.error(mod .. ".nvim not found", { "Add it to the lazy spec dependencies of session-mgr.nvim" })
     end
   end
-  -- The startup question and the settings menu need these two popup.nvim features.
-  if pcall(require, "popup") then
-    local legend_ok = type(require("popup.legend").footer) == "function"
-    local menu_ok = type(require("popup.list_menu").border_footer) == "function"
-    if legend_ok and menu_ok then
-      h.ok "popup.nvim has confirm menus and border legends"
+  -- The window, the dialogs and the toasts are opentui.ui; its binary is optional (popup fallback).
+  if pcall(require, "opentui.ui") then
+    local bin = require("opentui.build").bin()
+    if vim.fn.executable(bin) == 1 then
+      h.ok "opentui-nvim binary found: the window is drawn by OpenTUI"
     else
-      h.error(
-        "popup.nvim is too old: it lacks legend.footer or list_menu border_legend",
-        { "Update popup.nvim (the confirm-menu release)" }
+      h.warn(
+        "opentui-nvim binary missing: the core draws the window with popup.nvim",
+        { "Run :OpenTUI build (needs bun)" }
       )
     end
   end
