@@ -90,8 +90,10 @@ function M.session_row(row, opts)
     parts[#parts + 1] = row.label
   end
   if row.last_used then
-    parts[#parts + 1] =
-      ("%s · last %s"):format(plural(row.uses or 0, "load"), timefmt.relative(opts.now, row.last_used))
+    parts[#parts + 1] = ("%s · last %s"):format(
+      plural(row.uses or 0, "load"),
+      timefmt.relative(opts.now, row.last_used)
+    )
   else
     parts[#parts + 1] = "never loaded · saved " .. timefmt.relative(opts.now, row.updated)
   end

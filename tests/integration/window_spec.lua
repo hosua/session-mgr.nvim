@@ -69,11 +69,14 @@ describe("window: mount", function()
     local m = rig.mounted(rec)
     eq("tabs", m.kind)
     eq({ "sessions", "cleanup", "settings", "procs" }, ids(m.tabs))
-    eq({ "Sessions", "Cleanup", "Settings", "Processes" }, vim.tbl_map(function(t)
-      return t.title
-    end, m.tabs))
+    eq(
+      { "Sessions", "Cleanup", "Settings", "Processes" },
+      vim.tbl_map(function(t)
+        return t.title
+      end, m.tabs)
+    )
     eq("sessions", m.active)
-    eq(false, vim.json.encode(m):find("function") ~= nil)
+    eq(false, vim.json.encode(m):find "function" ~= nil)
     rig.valid(rec)
     teardown(rec, fx)
   end)
@@ -107,15 +110,21 @@ describe("window: Sessions tab", function()
     local s = tab_spec(rig.mounted(rec), "sessions")
     eq({ "status", "here", "others" }, ids(s.sections))
     local here = section(s, "here")
-    eq({ "default", "abc", "zed" }, vim.tbl_map(function(r)
-      return r.label
-    end, here.rows))
+    eq(
+      { "default", "abc", "zed" },
+      vim.tbl_map(function(r)
+        return r.label
+      end, here.rows)
+    )
     ok(here.rows[2].hint:find("active", 1, true), here.rows[2].hint)
     eq("ok", here.rows[2].hl)
     local others = section(s, "others")
-    eq({ "alpha", "main" }, vim.tbl_map(function(r)
-      return r.label
-    end, others.rows))
+    eq(
+      { "alpha", "main" },
+      vim.tbl_map(function(r)
+        return r.label
+      end, others.rows)
+    )
     ok(others.rows[1].hint:find("zeta", 1, true), "other projects show their project")
     eq(fx.here.key .. "/abc", s.start)
     teardown(rec, fx)
@@ -312,7 +321,7 @@ describe("window: Cleanup tab", function()
     local marked = ids(section(s, "stale").rows)
     rig.event(rec, id, { action = "delete", row = marked[1], section = "stale", tab = "cleanup", marked = marked })
     rig.hello(rec)
-    ok(rec.opts.title:find("Delete %d+ session"), rec.opts.title)
+    ok(rec.opts.title:find "Delete %d+ session", rec.opts.title)
     local lines = rec.last("mount").payload.spec.lines
     ok(#lines >= 2)
     rig.answer(rec, "d")

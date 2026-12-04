@@ -65,11 +65,7 @@ describe("procs tab", function()
   end)
 
   it("X on a mark asks, lists both processes, and kills the whole subtree after y", function()
-    rig.event(
-      rec,
-      id,
-      { action = "kill_tree", row = tostring(child), tab = "procs", marked = { tostring(child) } }
-    )
+    rig.event(rec, id, { action = "kill_tree", row = tostring(child), tab = "procs", marked = { tostring(child) } })
     rig.hello(rec)
     ok(rec.opts.title:find("SIGKILL", 1, true), rec.opts.title)
     local lines = rec.last("mount").payload.spec.lines
@@ -78,11 +74,7 @@ describe("procs tab", function()
     ok(text:find("2 processes", 1, true), text)
     rig.answer(rec, "n")
     ok(alive(child) and alive(gc), "n keeps them")
-    rig.event(
-      rec,
-      id,
-      { action = "kill_tree", row = tostring(child), tab = "procs", marked = { tostring(child) } }
-    )
+    rig.event(rec, id, { action = "kill_tree", row = tostring(child), tab = "procs", marked = { tostring(child) } })
     rig.answer(rec, "y")
     wait_for(function()
       return not alive(child) and not alive(gc)
