@@ -89,7 +89,7 @@ describe("autoload question layout", function()
     eq(6, #lines)
     eq("", lines[5])
     eq(prompt.AUTOLOAD_HINT, lines[6])
-    eq("Y or N picks and never asks again (:SessionMgr settings to change).", lines[6])
+    eq("Shift+Y or Shift+N picks and never asks again (:SessionMgr settings to change).", lines[6])
   end)
 end)
 
@@ -112,10 +112,15 @@ describe("prompt keys over the fake host", function()
     local spec = rig.mounted(rec)
     if answer == "cancel" then
       rec.peer(id, "closing", { reason = "quit" })
-      rec.exit(0)
     else
       rec.peer(id, "event", { action = "choice", value = answer })
     end
+    -- the answer comes after the window has gone
+    eq(nil, got, "not before the window is gone")
+    rec.exit(0)
+    vim.wait(500, function()
+      return got ~= nil
+    end)
     rec.done()
     return got, spec
   end
@@ -170,10 +175,13 @@ describe("approval question over the fake host", function()
       )
       if answer == "cancel" then
         rec.peer(id, "closing", { reason = "quit" })
-        rec.exit(0)
       else
         rec.peer(id, "event", { action = "choice", value = answer })
       end
+      rec.exit(0)
+      vim.wait(500, function()
+        return got ~= nil
+      end)
       rec.done()
       return got
     end

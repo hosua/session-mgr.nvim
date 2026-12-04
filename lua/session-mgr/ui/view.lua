@@ -296,7 +296,8 @@ function M.settings_sections(o)
     {
       id = "interval",
       label = "autosave interval",
-      hint = M.every(o.interval) .. " · this nvim only · ⏎ edits",
+      hint = (o.interval > 0 and M.every(o.interval) or "only on exit and before a load")
+        .. " · this nvim only · ⏎ edits",
     },
   }
   for _, r in ipairs(o.settings) do
