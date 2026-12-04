@@ -4,7 +4,7 @@
 # data dir (LIVE_ISOLATE keeps `sessions` apart: the owner's real sessions are never read or written).
 #
 #   save (<leader>ss) -> quit -> reopen (the startup question, n) -> <leader>sl -> search -> ⏎ loads
-#   every tab opens, its legend is generated (icons, no <angle> names, q close) and keeps `1-4 tab`
+#   every tab opens, its legend is generated (icons, no <angle> names, q close) and keeps `1-3 tab`
 #   every cell of the window reads at 4.5:1 or better in catppuccin, ashes and one_light
 #
 #   NVIM_CONFIG_REPO=~/.claude/worktrees/nvim/nvim-opentui-rewrite-08f588 \
@@ -64,7 +64,8 @@ server
 smoke_type ' sl'
 sleep 2.5
 on_screen 'Session manager'
-on_screen '1 Sessions +2 Cleanup +3 Settings +4 Processes'
+on_screen '1 Sessions +2 Cleanup +3 Settings'
+off_screen 'Processes'
 on_screen 'livework'
 smoke_keys /
 smoke_type livework
@@ -80,10 +81,10 @@ on_screen 'bravo'
 echo "  ok    the saved session came back"
 
 echo "== tabs, legends and contrast"
-legend_ok() { # rule 07: icons not <CR>/<Space>, `q close`, `1-4 tab` (<C-d> stays text)
+legend_ok() { # rule 07: icons not <CR>/<Space>, `q close`, `1-3 tab` (<C-d> stays text)
   smoke_screen | grep -E '^[│ ]*╰' | grep -qiE '<(CR|Enter|Esc|Space|Tab|S-Tab|BS|Up|Down|Left|Right)>' && fail "angle-bracket key name in the legend (rule 07: icons)"
   on_screen 'q (close|/Esc close)'
-  on_screen '1-4 tab'
+  on_screen '1-3 tab'
 }
 switch_theme() {
   rx "luaeval('(function() require(\"nvconfig\").base46.theme=\"$1\"; require(\"base46\").load_all_highlights() return 1 end)()')" >/dev/null
@@ -110,7 +111,6 @@ for theme in catppuccin ashes one_light; do
   contrast "sessions"
   smoke_keys 2; sleep 1; on_screen 'never used'; legend_ok; contrast "cleanup"
   smoke_keys 3; sleep 1; on_screen 'autoload'; on_screen 'change'; legend_ok; contrast "settings"
-  smoke_keys 4; sleep 2.5; on_screen 'PID'; on_screen 'x term'; legend_ok; contrast "processes"
   smoke_keys 1; sleep 0.8
   if [ "$first" = 1 ]; then
     # a danger key asks first, with No as the default: the session is still there afterwards

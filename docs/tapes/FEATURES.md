@@ -8,7 +8,7 @@ Every screen of the OpenTUI window and its dialogs, the startup question and the
 | S04 | Cleanup tab: filters, rows with size and age, never-loaded rows start marked | docs/media/cleanup.png | docs/tapes/cleanup.tape |
 | S05 | Cleanup: `d` confirm lists every marked session, keep is the default | docs/media/cleanup-confirm.png | docs/tapes/cleanup-confirm.tape |
 | S06 | Settings tab: options with their source, paths | docs/media/settings.png | docs/tapes/settings.tape |
-| S07 | Processes tab (table of nvim processes, tree glyphs, kill keys in the legend) | docs/media/processes.png | docs/tapes/processes.tape |
+| S07 | Processes: moved to nvim-proc-mgr.nvim (Sessions `P` key only when it is installed) | (none) | (none) |
 | S08 | Save prompt (`<leader>ss`): one input, validated as you type | docs/media/save-prompt.png | docs/tapes/save-prompt.tape |
 | S09 | Saving over an existing name asks (overwrite / keep) | docs/media/overwrite.png | docs/tapes/overwrite.tape |
 | S10 | Loading with an unsaved buffer asks (write all / discard / cancel) | docs/media/unsaved.png | docs/tapes/unsaved.tape |

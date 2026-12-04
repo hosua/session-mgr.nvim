@@ -16,8 +16,6 @@ local SHOT = {
   { frame = "cleanup" },
   { key = "3" },
   { frame = "settings" },
-  { key = "4" },
-  { frame = "procs" },
 }
 
 local function check(name, shots)

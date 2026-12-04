@@ -1,5 +1,5 @@
 ╭──────────────────────────────────────── Session manager ─────────────────────────────────────────╮
-│ 1 Sessions  2 Cleanup  3 Settings  4 Processes                                                   │
+│ 1 Sessions  2 Cleanup  3 Settings                                                                │
 │──────────────────────────────────────────────────────────────────────────────────────────────────│
 │▾ Showing  (1)                                                                                    │
 │    all projects · never used  1 shown · 1 marked                                                 │

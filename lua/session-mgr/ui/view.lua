@@ -5,7 +5,6 @@
 --- Rows carry ids (`key/name` for a session, the pid for a process); the glue
 --- (ui/window.lua) keeps the session logic in Lua and looks rows up by id.
 local cleanup = require "session-mgr.cleanup"
-local parse = require "session-mgr.procs.parse"
 local paths = require "session-mgr.paths"
 local timefmt = require "session-mgr.timefmt"
 
@@ -16,7 +15,6 @@ M.TABS = {
   { id = "sessions", title = "Sessions" },
   { id = "cleanup", title = "Cleanup" },
   { id = "settings", title = "Settings" },
-  { id = "procs", title = "Processes" },
 }
 
 --- @param id string
@@ -330,54 +328,6 @@ function M.settings_sections(o)
       },
     },
   }
-end
-
--- Processes --------------------------------------------------------------------------------
-
---- @param memory "pss"|"rss"|nil
---- @return table[] columns
-function M.procs_columns(memory)
-  return {
-    { id = "command", title = "Command" },
-    { id = "pid", title = "PID", align = "right" },
-    { id = "tree", title = "Tree", align = "right" },
-    { id = "own", title = memory == "rss" and "RSS" or "PSS", align = "right" },
-    { id = "threads", title = "Thr", align = "right" },
-    { id = "cpu", title = "CPU%", align = "right" },
-  }
-end
-
---- Table rows for the rows `procs_model.visible` flattens (every branch open).
---- @param visible SessionMgrProcRow[]
---- @param o { big_kb: integer|nil }|nil
---- @return table[]
-function M.procs_rows(visible, o)
-  local big = (o and o.big_kb) or math.huge
-  local out = {}
-  for _, r in ipairs(visible) do
-    local n = r.node
-    local cmd = n.proc and n.proc.args or n.label
-    out[#out + 1] = {
-      id = n.id,
-      cells = {
-        command = (n.own_session and "● " or "") .. r.prefix .. cmd,
-        pid = n.pid and tostring(n.pid) or "",
-        tree = parse.size(n.tree),
-        own = n.pid and (parse.size(n.own) .. (n.approx and "*" or "")) or "",
-        threads = n.proc and tostring(n.proc.threads) or "",
-        cpu = n.pid and (n.cpu and ("%.1f"):format(n.cpu) or "…") or "",
-      },
-      sort = {
-        pid = n.pid or 0,
-        tree = n.tree,
-        own = n.own,
-        threads = n.proc and n.proc.threads or 0,
-        cpu = n.cpu or 0,
-      },
-      hl = (n.tree >= big) and "warn" or (n.pid == nil and "desc" or nil),
-    }
-  end
-  return out
 end
 
 return M

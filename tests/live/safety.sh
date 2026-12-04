@@ -4,7 +4,7 @@
 # sessions are never read or written. Processes it starts are its own (`sleep 7351`, an `nvim` on a
 # private socket) and are stopped by pid, never by pattern.
 #
-#   SECTIONS="unsaved terminal delete cleanup overwrite gone procs dialogs" (default: all)
+#   SECTIONS="unsaved terminal delete cleanup overwrite gone dialogs" (default: all)
 #
 #   unsaved   load with unsaved buffers: cancel keeps them, write all & load writes, discard & load keeps the files
 #   terminal  load while a terminal job runs: cancel keeps the job, discard kills only that job
@@ -12,7 +12,6 @@
 #   cleanup   d on the Cleanup tab lists exactly the marked sessions; No keeps all; the loaded one is asked apart
 #   overwrite saving over an existing name asks (No is the default) and changes nothing until yes
 #   gone      a session whose folder is gone shows it, the `f` filter finds it, loading it never crashes
-#   procs     x kills only the chosen pid, after a confirm that names it
 #   dialogs   every dialog reads at 4.5:1 or better in catppuccin, ashes and one_light
 #   exit      quitting writes autosave.vim, with the window open too, and nothing of the window ends up in it
 #   startup   the startup question (Y/N labels, default No) in three themes
@@ -24,7 +23,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LIVE_ISOLATE="sessions base46"
 # shellcheck source=tests/live/_env.sh
 source "$HERE/_env.sh"
-SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup overwrite gone procs dialogs exit startup keys settings"}
+SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup overwrite gone dialogs exit startup keys settings"}
 rc=0
 live_prepare
 cp -r "$LIVE_REAL_DATA/base46" "$LIVE_TMP/data/nvim/base46"
@@ -267,44 +266,6 @@ if want gone; then
     check "here.vim untouched" has here
 fi
 
-if want procs; then
-    echo "== Processes: x kills only the chosen pid"
-    fresh
-    NV_A="$LIVE_TMP/nv-a.sock"; NV_B="$LIVE_TMP/nv-b.sock"
-    nvim --headless --clean -u NONE --listen "$NV_A" +'sleep 100' >/dev/null 2>&1 & PA=$!
-    nvim --headless --clean -u NONE --listen "$NV_B" +'sleep 100' >/dev/null 2>&1 & PB=$!
-    PIDS+=("$PA" "$PB")
-    sleep 1.5
-    check "both private nvims run ($PA, $PB)" bash -c "kill -0 $PA && kill -0 $PB"
-    smoke_type ' sP'; sleep 3
-    on_screen 'PID'
-    smoke_keys /; smoke_type "$PA"; smoke_keys Enter; sleep 0.8
-    smoke_keys n; sleep 0.6                           # in a multi list the first match is reached with n
-    on_screen "$PA"
-    smoke_keys x; sleep 1.2
-    on_screen 'Send SIGTERM'
-    on_screen "^.*$PA +nvim --headless"
-    on_screen '1 process, about'                      # the dialog names the one process, not the other private nvim
-    smoke_keys Enter; sleep 1.2                      # default: keep
-    check "the default answer kills nothing ($PA)" kill -0 "$PA"
-    smoke_keys x; sleep 1.2; smoke_keys y; sleep 3
-    if kill -0 "$PA" 2>/dev/null; then echo "  FAIL  $PA survived SIGTERM"; rc=1; else echo "  ok    $PA is gone"; fi
-    check "the other private nvim ($PB) is alive" kill -0 "$PB"
-    echo "-- X: SIGKILL on the tree, after a confirm that says what is lost"
-    smoke_keys /; smoke_type "$PB"; smoke_keys Enter; sleep 0.8; smoke_keys n; sleep 0.6
-    smoke_keys X; sleep 1.2
-    on_screen 'Send SIGKILL'
-    on_screen 'unsaved buffers in these nvims are lost'
-    on_screen '1 process, about'
-    smoke_keys n; sleep 1
-    check "n on the SIGKILL confirm keeps $PB" kill -0 "$PB"
-    smoke_keys X; sleep 1.2; smoke_keys y; sleep 2.5
-    if kill -0 "$PB" 2>/dev/null; then echo "  FAIL  $PB survived SIGKILL"; rc=1; else echo "  ok    $PB is gone"; fi
-    check "this nvim is alive" test -n "$(active)"
-    no_errors
-    kill "$PB" 2>/dev/null
-    smoke_keys q
-fi
 
 if want dialogs; then
     echo "== dialogs in three themes"
@@ -339,10 +300,6 @@ if want dialogs; then
         smoke_keys n; sleep 0.8; smoke_keys Escape; sleep 0.8
         open_window; pick two; smoke_keys d; sleep 1.2
         on_screen 'Delete'; dialog_contrast "delete confirm"
-        smoke_keys n; sleep 0.8
-        smoke_keys 4; sleep 3
-        smoke_keys x; sleep 1.2
-        on_screen 'Send SIGTERM'; dialog_contrast "kill confirm"
         smoke_keys n; sleep 0.8
         smoke_keys 2; sleep 1; smoke_keys d; sleep 1.2
         on_screen 'Delete|Nothing'; dialog_contrast "cleanup delete confirm"
@@ -418,7 +375,6 @@ if want keys; then
     smoke_type ' ss'; sleep 2; on_screen 'Save session for'; smoke_keys Escape; sleep 0.8; off_screen 'Save session for'
     smoke_type ' sl'; sleep 2.5; on_screen 'Session manager'; on_screen 'This project'; smoke_keys q; sleep 0.8
     smoke_type ' sL'; sleep 2.5; on_screen 'Other projects'; smoke_keys q; sleep 0.8
-    smoke_type ' sP'; sleep 3; on_screen 'PID'; smoke_keys q; sleep 0.8
     smoke_type ' sA'; sleep 1.2; on_screen '[Aa]utoload'; no_errors
     smoke_type ' sn'; sleep 1.5; on_screen 'New session: nothing open'; off_screen 'a\.txt'
     cmd ':e a.txt'
@@ -431,7 +387,7 @@ if want keys; then
     cmd ':SessionMgr cleanup project' 2; on_screen 'this project|project'; smoke_keys q; sleep 0.8
     cmd ':SessionMgr cleanup bogus' 1; on_screen 'Usage: :SessionMgr cleanup'
     cmd ':SessionMgr settings' 2; on_screen 'autosave interval'; smoke_keys q; sleep 0.8
-    cmd ':SessionMgr procs' 3; on_screen 'PID'; smoke_keys q; sleep 0.8
+    cmd ':SessionMgr procs' 3; on_screen 'PID|nvim-proc-mgr'; smoke_keys q; sleep 0.8   # nvim-proc-mgr, or the install hint
     cmd ':SessionMgr save' 2; on_screen 'Save session for'; smoke_keys Escape; sleep 0.8
     cmd ':SessionMgr save viacmd' 1.2; check "save <name> wrote viacmd.vim" has viacmd
     cmd ':SessionMgr rename viacmd renamed' 1; check "rename moved the file" test -f "$D/renamed.vim" -a ! -f "$D/viacmd.vim"

@@ -56,12 +56,6 @@ function M.parts(name)
   if name == "gone" then
     state = cleanup.set_filters(state, { never = false, gone = true })
   end
-  local procs = "loading"
-  if name == "many" then
-    local fx = require "fixture_procs"
-    local pm = require "session-mgr.ui.procs_model"
-    procs = require("session-mgr.ui.procs").rows(pm.new { forest = fx.forest(), sort = { key = "pid", dir = "asc" } })
-  end
   local project = { key = "%a", root = "/home/me/dev/repo-a", label = "repo-a", is_git = true }
   return {
     sessions = view.sessions_sections {
@@ -86,8 +80,6 @@ function M.parts(name)
       default_name = "default",
       home = "/home/me",
     },
-    procs = procs,
-    memory = "pss",
   }
 end
 
@@ -99,7 +91,7 @@ end
 --- @return table<string, string> frames, table effects
 function M.run(parts, tab, steps, size)
   local window = require "session-mgr.ui.window"
-  local spec = window.build_spec(parts, tab, { start = nil }, nil)
+  local spec = window.build_spec(parts, tab, { start = nil, procs = false })
   local norm = require("opentui.pane").normalize("tabs", spec)
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
