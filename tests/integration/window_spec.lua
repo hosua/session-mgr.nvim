@@ -64,13 +64,13 @@ local function teardown(rec, fx)
 end
 
 describe("window: mount", function()
-  it("is one tabs window with Sessions, Cleanup, Settings and Processes", function()
+  it("is one tabs window with Sessions, Cleanup and Settings", function()
     local rec, _, _, fx = open "sessions"
     local m = rig.mounted(rec)
     eq("tabs", m.kind)
-    eq({ "sessions", "cleanup", "settings", "procs" }, ids(m.tabs))
+    eq({ "sessions", "cleanup", "settings" }, ids(m.tabs))
     eq(
-      { "Sessions", "Cleanup", "Settings", "Processes" },
+      { "Sessions", "Cleanup", "Settings" },
       vim.tbl_map(function(t)
         return t.title
       end, m.tabs)
@@ -82,7 +82,7 @@ describe("window: mount", function()
   end)
 
   it("opens on the tab a keymap names", function()
-    for _, tab in ipairs { "cleanup", "settings", "procs" } do
+    for _, tab in ipairs { "cleanup", "settings" } do
       local rec, _, _, fx = open(tab)
       eq(tab, rig.mounted(rec).active)
       teardown(rec, fx)
@@ -421,25 +421,43 @@ describe("window: Settings tab", function()
   end)
 end)
 
-describe("window: Processes tab", function()
-  it("shows loading until the first sample, and reads it off the main loop", function()
-    local rec, _, _, fx = open "procs"
-    local s = tab_spec(rig.mounted(rec), "procs")
-    eq("loading", s.rows)
-    eq("table", s.kind)
-    eq({ "command", "pid", "tree", "own", "threads", "cpu" }, ids(s.columns))
-    teardown(rec, fx)
-  end)
-
-  it("x and X are danger keys with their own confirm, so the core does not ask twice", function()
-    local rec, _, _, fx = open "procs"
-    local keys = tab_spec(rig.mounted(rec), "procs").keys
-    for _, k in ipairs(keys) do
-      if k.action == "term" or k.action == "kill_tree" then
-        eq(true, k.danger)
+describe("window: Processes pointer", function()
+  local real = package.loaded["nvim-proc-mgr"]
+  local function keys(installed)
+    package.loaded["nvim-proc-mgr"] = installed and {} or nil
+    local sk = window.keys { procs = installed }
+    return sk
+  end
+  it("Sessions has a P key only when nvim-proc-mgr is installed", function()
+    local function has(sk)
+      for _, k in ipairs(sk) do
+        if k.action == "procs" then
+          return k
+        end
       end
     end
-    teardown(rec, fx)
+    eq(nil, has(keys(false)))
+    local k = has(keys(true))
+    ok(k and k.key == "P" and k.desc == "processes…")
+    package.loaded["nvim-proc-mgr"] = real
+  end)
+  it(":SessionMgr procs says how to install it when it is absent", function()
+    local procs = require "session-mgr.procs"
+    local seen
+    local notify = vim.notify
+    vim.notify = function(msg)
+      seen = msg
+    end
+    package.loaded["nvim-proc-mgr"] = nil
+    local real_installed = procs.installed
+    procs.installed = function()
+      return false
+    end
+    eq(false, procs.open())
+    procs.installed = real_installed
+    vim.notify = notify
+    ok(seen and seen:find("nvim-proc-mgr", 1, true))
+    package.loaded["nvim-proc-mgr"] = real
   end)
 end)
 

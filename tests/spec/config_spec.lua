@@ -111,9 +111,8 @@ describe("config", function()
 
   it("deep-merges without mutating the defaults", function()
     local before = vim.deepcopy(config.defaults)
-    local cfg = config.resolve { procs = { orphans = false } }
-    eq(false, cfg.procs.orphans)
-    eq(2000, cfg.procs.refresh_ms)
+    local cfg = config.resolve { save_prompt = { prefill_active = false } }
+    eq(false, cfg.save_prompt.prefill_active)
     eq(before, config.defaults)
   end)
 
@@ -123,22 +122,15 @@ describe("config", function()
   end)
 end)
 
-describe("config procs", function()
+describe("config procs (moved to nvim-proc-mgr)", function()
   local config = require "session-mgr.config"
-  local notify = vim.notify
-  vim.notify = function() end
-  it("rejects a bad memory mode, sort and negative numbers", function()
-    local cfg, problems = config.resolve { procs = { memory = "vss", default_sort = { key = "x" }, refresh_ms = -1 } }
-    eq("pss", cfg.procs.memory)
-    eq({ key = "tree", dir = "desc" }, cfg.procs.default_sort)
-    eq(2000, cfg.procs.refresh_ms)
-    eq(3, #problems)
-  end)
-  it("accepts rss", function()
+  it("one problem names the move, and the option is dropped", function()
+    local notify = vim.notify
+    vim.notify = function() end
     local cfg, problems = config.resolve { procs = { memory = "rss" } }
-    eq("rss", cfg.procs.memory)
-    eq({}, problems)
+    vim.notify = notify
+    eq(nil, cfg.procs)
+    eq(1, #problems)
+    ok(problems[1]:find("nvim-proc-mgr", 1, true))
   end)
-  vim.notify = notify
-  config.resolve()
 end)

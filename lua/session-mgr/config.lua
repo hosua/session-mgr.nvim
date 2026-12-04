@@ -75,17 +75,6 @@ M.defaults = {
       "/%.git/",
     },
   },
-  -- The Processes tab of the window (:SessionMgr procs). Linux only: it reads /proc.
-  procs = {
-    refresh_ms = 2000, -- re-sample while the tab is showing; 0 = only on `r`
-    -- "pss": proportional memory from /proc/<pid>/smaps_rollup, so shared
-    -- libraries are counted once and tree totals add up. "rss": what htop
-    -- shows as RES; cheaper, but shared pages count in every process.
-    memory = "pss",
-    default_sort = { key = "tree", dir = "desc" }, -- pid|tree|own|threads|cpu|command
-    orphans = true, -- list mason language servers whose nvim is gone
-    big_mb = 1024, -- memory at or above this is drawn as a warning
-  },
   save_prompt = {
     prefill_active = true, -- start with the active session's name typed in
   },
@@ -112,8 +101,6 @@ M.defaults = {
   -- vim.notify, whose two-line save message would stop at "Press ENTER".
   toast = true,
 }
-
-local PROC_SORT_KEYS = { pid = true, tree = true, own = true, threads = true, cpu = true, command = true }
 
 local resolved
 
@@ -165,30 +152,18 @@ end
 function M.resolve(opts)
   opts = opts or {}
   local problems = {}
+  if opts.procs ~= nil then
+    -- The Processes tab moved to nvim-proc-mgr.nvim; say so once instead of "unknown key".
+    problems[#problems + 1] = "`procs` moved to nvim-proc-mgr.nvim (setup there); the option is ignored"
+    opts = vim.tbl_extend("force", {}, opts)
+    opts.procs = nil
+  end
   for _, k in ipairs(unknown_keys(opts, M.defaults, "", {})) do
     problems[#problems + 1] = "unknown key " .. k
   end
   local cfg = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)
   vim.list_extend(problems, type_errors(cfg, M.defaults, "", {}))
 
-  if type(cfg.procs) == "table" then
-    local pc = cfg.procs
-    if type(pc.memory) == "string" and pc.memory ~= "pss" and pc.memory ~= "rss" then
-      problems[#problems + 1] = ("procs.memory must be pss|rss, got %s"):format(pc.memory)
-      pc.memory = M.defaults.procs.memory
-    end
-    local sort = pc.default_sort
-    if type(sort) == "table" and not (PROC_SORT_KEYS[sort.key] and (sort.dir == "asc" or sort.dir == "desc")) then
-      problems[#problems + 1] = "procs.default_sort must be { key = pid|tree|own|threads|cpu|command, dir = asc|desc }"
-      pc.default_sort = vim.deepcopy(M.defaults.procs.default_sort)
-    end
-    for _, k in ipairs { "refresh_ms", "big_mb" } do
-      if type(pc[k]) == "number" and pc[k] < 0 then
-        problems[#problems + 1] = ("procs.%s must be >= 0, got %s"):format(k, pc[k])
-        pc[k] = M.defaults.procs[k]
-      end
-    end
-  end
   if cfg.autoload ~= false and cfg.autoload ~= "prompt" and cfg.autoload ~= "always" then
     if type(cfg.autoload) == "string" then
       problems[#problems + 1] = ("autoload must be prompt|always|false, got %q"):format(cfg.autoload)

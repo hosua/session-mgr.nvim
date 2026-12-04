@@ -19,14 +19,14 @@ sleep 1
 smoke_keys ' sl'
 sleep 2
 smoke_expect 'Session manager' || rc=1
-smoke_expect '1 Sessions +2 Cleanup +3 Settings +4 Processes' || rc=1
+smoke_expect '1 Sessions +2 Cleanup +3 Settings' || rc=1
 smoke_expect 'This project' || rc=1
 smoke_expect '• default +never loaded' || rc=1
 smoke_expect 'Other projects' || rc=1
 smoke_expect 'layout +1 tab, 1 window' || rc=1             # the preview pane
 smoke_expect 's save as' || rc=1
 smoke_expect 'd delete' || rc=1
-smoke_expect '1-4 tab' || rc=1
+smoke_expect '1-3 tab' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 smoke_keys p
 smoke_reject 'layout +1 tab' || rc=1
@@ -47,10 +47,9 @@ smoke_expect 'folder gone' || rc=1                          # the seeded other-r
 smoke_keys 3
 smoke_expect 'autosave +on · this nvim only' || rc=1
 smoke_expect 'autoload +prompt' || rc=1
-smoke_keys 4
-sleep 1.5
-smoke_expect 'PID +Tree +PSS +Thr +CPU%' || rc=1
-smoke_expect 'x term' || rc=1
+smoke_keys 4                       # no fourth tab any more: the key does nothing
+sleep 0.5
+smoke_expect 'autoload +prompt' || rc=1
 smoke_keys 1
 smoke_expect 'This project' || rc=1
 
