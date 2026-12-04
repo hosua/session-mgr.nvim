@@ -44,6 +44,24 @@ dep(
 )
 package.path = root .. "/tests/?.lua;" .. package.path
 
+-- opentui.nvim (the OpenTUI core, a private repo): OPENTUI_DIR, then the dev checkout, then the
+-- lazy.nvim install. Not cloned: specs that need it skip when it is missing. Its `tests/` dir
+-- is on package.path after ours, for the shared fake host (tests/fake_host.lua).
+vim.g.session_mgr_opentui = false
+for _, p in ipairs {
+  vim.env.OPENTUI_DIR or "",
+  vim.fn.expand "~/dev/hosua/nvim/submodules/opentui.nvim",
+  vim.fn.stdpath "data" .. "/lazy/opentui.nvim",
+  vim.fn.expand "~/.local/share/nvim/lazy/opentui.nvim",
+} do
+  if p ~= "" and vim.uv.fs_stat(p .. "/lua/opentui/ui.lua") then
+    vim.opt.runtimepath:append(p)
+    package.path = package.path .. ";" .. p .. "/tests/?.lua"
+    vim.g.session_mgr_opentui = p
+    break
+  end
+end
+
 local src = debug.getinfo(require("session-mgr").setup, "S").source:gsub("^@", "")
 if vim.fn.fnamemodify(src, ":p"):sub(1, #root) ~= root then
   io.stderr:write(("FATAL: testing %s, not this checkout (%s)\n"):format(src, root))

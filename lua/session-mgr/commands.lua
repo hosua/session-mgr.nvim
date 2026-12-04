@@ -27,7 +27,7 @@ M.subcommands = {
       return sm.save(table.concat(args, " "))
     end
     sm.with_project(function()
-      require("session-mgr.ui.save_prompt").open()
+      require("session-mgr.ui.save").open()
     end)
   end,
   load = function(args, bang)
@@ -36,20 +36,20 @@ M.subcommands = {
       return sm.load(table.concat(args, " "))
     end
     sm.with_project(function()
-      require("session-mgr.ui.picker").open "project"
+      require("session-mgr.ui.window").open "sessions"
     end)
   end,
   all = function()
-    require("session-mgr.ui.picker").open "all"
+    require("session-mgr.ui.window").open("sessions", { all = true })
   end,
   procs = function()
-    require("session-mgr.ui.picker").open "procs"
+    require("session-mgr.ui.window").open "procs"
   end,
   cleanup = function(args)
     if #args > 1 or (args[1] and args[1] ~= "all" and args[1] ~= "project") then
       return notify("Usage: :SessionMgr cleanup [all|project]", vim.log.levels.ERROR)
     end
-    require("session-mgr.ui.cleanup").open(args[1])
+    require("session-mgr.ui.window").open("cleanup", { scope = args[1] })
   end,
   new = function()
     require("session-mgr").new()
@@ -86,7 +86,7 @@ M.subcommands = {
     if #args > 0 then
       return notify("Usage: :SessionMgr settings", vim.log.levels.ERROR)
     end
-    require("session-mgr.ui.settings").open()
+    require("session-mgr.ui.window").open "settings"
   end,
   delete = function(args)
     if #args ~= 1 then
@@ -112,6 +112,10 @@ local TAKES_NAME = { save = true, load = true, rename = true, delete = true }
 --- @param bang boolean
 function M.dispatch(fargs, bang)
   local sub = fargs[1] or ""
+  if sub == "" and not bang then
+    -- Bare `:SessionMgr` opens the window on its first tab.
+    return M.subcommands.load({}, false)
+  end
   if sub:sub(-1) == "!" then
     sub, bang = sub:sub(1, -2), true
   end
