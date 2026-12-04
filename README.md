@@ -3,7 +3,7 @@
 Named, per-project Neovim sessions in one tabbed window drawn by the OpenTUI core.
 
 Save as many sessions per project as you like, load them from a searchable
-window with Sessions, Cleanup, Settings and Processes tabs, and keep a one-keystroke `default` session
+window with Sessions, Cleanup and Settings tabs, and keep a one-keystroke `default` session
 for the lazy case. Sessions are keyed by **git root** (or a marker
 directory, or your home), so they load from anywhere inside the project; every session carries a use count and
 last-used / updated / created times.
@@ -18,7 +18,7 @@ last-used / updated / created times.
 - [Commands](#commands)
 - [Autosave](#autosave)
 - [Settings](#settings)
-- [Processes tab](#processes-tab)
+- [Processes](#processes)
 - [Clean up sessions](#clean-up-sessions)
 - [Keymaps](#keymaps)
 - [Configuration](#configuration)
@@ -111,7 +111,7 @@ One command, with completion for subcommands and session names.
 | `:SessionMgr load {name}` | Load `{name}`. |
 | `:SessionMgr load!` | Load the most recently saved session (autosave excluded; autosave.vim only when nothing else exists and [autosave](#autosave) is on). Warns if nothing fits. |
 | `:SessionMgr all` | Open the window on Sessions with Other projects open. |
-| `:SessionMgr procs` | Open the window on the Processes tab. |
+| `:SessionMgr procs` | Open nvim-proc-mgr (`:NvimProcMgr`), or say how to install it. |
 | `:SessionMgr autosave [on\|off\|toggle]` | Switch [autosave](#autosave) for this Neovim. No argument toggles. |
 | `:SessionMgr autoload [prompt\|always\|never\|toggle]` | Set the startup question (`autoload`) and save it to `settings.json`, as the Settings tab does. No argument toggles: `never` becomes `prompt`, anything else becomes `never`. If `setup()` locks it (`autoload = false` or `autosave = false`), it warns and changes nothing. |
 | `:SessionMgr cleanup [all\|project]` | Bulk-delete sessions on the Cleanup tab. See [Clean up sessions](#clean-up-sessions). |
@@ -262,63 +262,17 @@ How the two sources combine:
   `e`, then reopen the Settings tab. `:checkhealth session-mgr` shows the path and
   whether it parses.
 
-## Processes tab
+## Processes
 
-The Processes tab answers "which of my Neovims is eating the RAM, and can I kill
-it?" without leaving the editor. Open it with `:SessionMgr procs`, or press `4` in
-the window. It is Linux only: it reads `/proc` and runs procps `ps`. Elsewhere the
-tab shows a message instead.
+The process table (which of my Neovims eats the RAM, kill it) moved out to its own
+plugin, [nvim-proc-mgr.nvim](https://github.com/hosua/nvim-proc-mgr.nvim). session-mgr only points to it:
 
-![The Processes tab: a table of nvim processes with the tree in the Command column and the key legend in the bottom border](docs/media/processes.png)
-
-Columns:
-
-- `Command`: tree glyphs, then the arguments. A root nvim also shows its cwd.
-- `PID`.
-- `PSS` (or `RSS` with `procs.memory = "rss"`): the process's own memory.
-  PSS comes from `/proc/<pid>/smaps_rollup`. When that file is unreadable for
-  a process, its RSS is shown with a `*` instead.
-- `Tree`: memory of the process plus everything below it.
-- `Thr`: thread count.
-- `CPU%`: usage since the previous sample, `…` on the first sample.
-
-Rows:
-
-- A root is an nvim whose parent is not an nvim, which is the TUI client.
-- Below it is the `nvim --embed` server, and below that its language servers
-  and their children.
-- Mason language servers whose nvim is gone are listed under an
-  "orphaned LSPs" root (`procs.orphans`).
-- The tree that contains the nvim you are typing in is marked with a green `●`.
-- Rows read "loading" until the first sample.
-
-Keys:
-
-- `␣` marks a row. `s` sorts the column.
-- `x` sends `SIGTERM` to the selected process only. For an nvim that is a
-  clean exit, and it stops its own language servers.
-- `X` sends `SIGKILL` to the process and every descendant, children first.
-  Unsaved buffers in those nvims are lost.
-- With marks, `x` and `X` act on every marked row instead.
-- `r` samples now.
-
-`x` and `X` change real processes, so both open a red confirm. It lists each
-pid, its command, its cwd and the memory that would be freed. Press the same
-key again to confirm.
-
-- If the targets include the nvim you are typing in (its own pid or its TUI
-  parent), a second confirm (`y`) is required.
-- Each pid is re-checked against its start time before it is signalled, so a
-  pid that was reused by another process in the meantime is skipped.
-
-The list re-samples every `procs.refresh_ms` while the tab is visible. It
-pauses while a confirm is open, so rows do not move under you.
-
-RSS counts shared pages in every process that maps them, so RSS tree totals
-overstate. That is why PSS is the default. PSS costs a few milliseconds of
-kernel time per sample for very large processes. If that ever matters, set
-`procs.memory = "rss"`. `:checkhealth session-mgr` has a "processes tab"
-section that says whether `/proc` and `ps` were found.
+- When nvim-proc-mgr is installed (`pcall(require, "nvim-proc-mgr")` succeeds), the Sessions tab
+  has a `P` key, "processes…", that closes this window and runs `:NvimProcMgr`.
+- `:SessionMgr procs` runs `:NvimProcMgr`. Without the plugin it says where to get it, and the
+  Sessions tab has no `P` key.
+- The `procs = { ... }` option is gone. Passing it gives one warning; set the same options in
+  nvim-proc-mgr's own `setup()`. `:checkhealth session-mgr` says whether it was found.
 
 ## Clean up sessions
 
@@ -371,7 +325,7 @@ map("n", "<leader>sS", "<cmd>SessionMgr save!<cr>", { desc = "session save defau
 map("n", "<leader>sL", "<cmd>SessionMgr all<cr>", { desc = "session load (all projects)" })
 ```
 
-`keymaps = true` does not install a key for the Processes tab. If you want
+`keymaps = true` does not install a key for the process view. If you want
 one:
 
 ```lua
@@ -385,8 +339,8 @@ the command (or set `hints.load_key`).
 
 ### In the window
 
-`<leader>sl`, `<leader>sL`, `<leader>sP` and `:SessionMgr`, `cleanup`, `settings`, `procs` open one window
-and pick its tab. The tab strip is `1 Sessions  2 Cleanup  3 Settings  4 Processes`; `1`-`4`, `[` and `]`
+`<leader>sl`, `<leader>sL` and `:SessionMgr`, `cleanup`, `settings` open one window
+and pick its tab. The tab strip is `1 Sessions  2 Cleanup  3 Settings`; `1`-`3`, `[` and `]`
 switch tabs, each tab keeps its cursor. The bottom border lists the keys of the tab you are on.
 The standard navigation keys (`j` `k` `J` `K` `gg` `G` `/` `n` `N` `q` ...) come from the core.
 `<leader>ss` opens a one-line prompt instead of the window.
@@ -399,15 +353,13 @@ The standard navigation keys (`j` `k` `J` `K` `gg` `G` `/` `n` `N` `q` ...) come
 | | `r` | rename (refuses a name in use) |
 | | `d` | delete (asks; the `default` session asks twice) |
 | | `a` `A` | autosave / autoload on or off |
+| | `P` | processes…: run `:NvimProcMgr` (only shown when nvim-proc-mgr is installed) |
 | | `/` `p` | search by name or project / show or hide the preview pane |
 | Cleanup | `␣` `a` `A` | mark / mark all shown / unmark |
 | | `u` `f` `o` `t` `c` | filters: never loaded, folder gone, older than, this project or all, clear |
 | | `d` | delete the marked sessions (lists them, asks; the loaded one is asked about on its own) |
 | Settings | `⏎` `␣` | change the option (autoload cycles and is saved; autosave and its interval are for this nvim) |
 | | `x` `e` | reset an option / open settings.json |
-| Processes | `␣` `s` | mark / sort the column |
-| | `x` `X` | `SIGTERM` the row or the marked rows / `SIGKILL` them and everything below (each asks) |
-| | `r` | refresh now |
 
 `n` is the core's "next match", so "new session" is `e` in the window; `<leader>sn` is unchanged.
 
@@ -503,17 +455,6 @@ require("session-mgr").setup {
       "/%.git/",
     },
   },
-  -- The Processes tab of the window (:SessionMgr procs). Linux only: it reads /proc.
-  procs = {
-    refresh_ms = 2000, -- re-sample while the tab is showing; 0 = only on `r`
-    -- "pss": proportional memory from /proc/<pid>/smaps_rollup, so shared
-    -- libraries are counted once and tree totals add up. "rss": what htop
-    -- shows as RES; cheaper, but shared pages count in every process.
-    memory = "pss",
-    default_sort = { key = "tree", dir = "desc" }, -- pid|tree|own|threads|cpu|command
-    orphans = true, -- list mason language servers whose nvim is gone
-    big_mb = 1024, -- memory at or above this is drawn as a warning
-  },
   save_prompt = {
     prefill_active = true, -- start with the active session's name typed in
   },
@@ -560,7 +501,6 @@ window is sized and drawn by opentui.nvim.
     autosave_interval = 120,               -- write autosave.vim every 2 minutes
     resave_active = true,                  -- keep the active session current on exit / switch
     load = { replace = true },
-    procs = { refresh_ms = 5000 },         -- sample the Processes tab every 5 s
     hooks = {
       pre_save = function(ctx)             -- ctx = { project, name, file, autosave }
         pcall(vim.cmd, "cclose")
