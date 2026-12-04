@@ -67,6 +67,7 @@ ask_case / "${LIVE_TMP}/gitea.txt" 'parent of your home'
 
 FAKE="${LIVE_TMP}/h/u"
 mkdir -p "${FAKE}/d555" "${FAKE}/d000"
+live_fake_home_dev "${FAKE}"
 export HOME="${FAKE}"
 chmod 555 "${FAKE}/d555"
 ask_case "${FAKE}/d555" "${LIVE_TMP}/gitea.txt" 'no write access'

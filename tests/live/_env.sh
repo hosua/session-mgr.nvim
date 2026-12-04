@@ -18,3 +18,10 @@ live_prepare() {
   live_setup
   live_config_from_repo
 }
+# live_fake_home_dev <fake home>: the config resolves its own plugins (`dev = true`: formatter-picker.nvim,
+# markdown-tuiview.nvim, ...) through `~/dev/...`. Under a fake $HOME that path is empty, lazy falls back
+# to cloning the private repos from GitHub (no credentials in a fake home), and its install screen covers
+# the first screen of every case. Pointing <fake home>/dev at the real one keeps the plugins found.
+live_fake_home_dev() {
+  [ -e "$1/dev" ] || ln -s "${REAL_HOME:-$HOME}/dev" "$1/dev"
+}
