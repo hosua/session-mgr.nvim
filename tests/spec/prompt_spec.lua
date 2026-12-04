@@ -125,6 +125,14 @@ describe("prompt keys over the fake host", function()
     return got, spec
   end
 
+  it("names Y and N once: no (Shift+Y) in the labels when the core shows the key as written", function()
+    local _, spec = ask "n"
+    local shown = require("opentui.ui").features.confirm_key_case
+    for _, c in ipairs(spec.choices) do
+      eq(not shown, c.label:find("(Shift+", 1, true) ~= nil, c.key)
+    end
+  end)
+
   it("offers y, n, Y and N, starts on Start empty and shows the facts", function()
     local _, spec = ask "n"
     eq(

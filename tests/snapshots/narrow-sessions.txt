@@ -1,20 +1,20 @@
 ╭───────────────────── Session manager ──────────────────────╮
 │ 1 Sessions  2 Cleanup  3 Settings                          │
 │────────────────────────────────────────────────────────────│
-│▾ Status  (2)                   │ Preview                   │
-│  • Autosave  on · every 5m     │  Nothing selected         │
-│  • Autoload  prompt            │                           │
-│                                │                           │
-│▾ This project · repo-a  (5)    │                           │
-│  • default  125 loads · last 1…│                           │
-│  • abc      2 loads · last 12h…│                           │
-│  • cool     active · 42 loads …│                           │
-│  • cooli    never loaded · sav…│                           │
-│  • coolio   7 loads · last 12h…│                           │
-│                                │                           │
-│▾ Other projects  (3)           │                           │
-│  • default  Notes · 3 loads · …│                           │
-│  • cool     repo-b · 42 loads …│                           │
-│  • cooli    repo-b · 1 load · …│                           │
-│                                │                           │
-╰───── j/k move  ⏎ select  s save as  d delete  q close ─────╯
+│▾ Status  (2)                                               │
+│  • Autosave  on · every 5m                                 │
+│  • Autoload  prompt                                        │
+│                                                            │
+│▾ This project · repo-a  (5)                                │
+│  • default  125 loads · last 12h 5m ago                    │
+│  • abc      2 loads · last 12h 1m ago                      │
+│  • cool     active · 42 loads · last 2026-09-11 12:00      │
+│  • cooli    never loaded · saved 2026-09-05 12:00          │
+│  • coolio   7 loads · last 12h ago                         │
+│                                                            │
+│▾ Other projects  (3)                                       │
+│  • default  Notes · 3 loads · last 13h ago                 │
+│  • cool     repo-b · 42 loads · last 2026-09-12 12:00      │
+│  • cooli    repo-b · 1 load · last 2026-09-05 12:00        │
+│                                                            │
+╰─ j/k move  ⏎ load  / search  s save as  d delete  q close ─╯
