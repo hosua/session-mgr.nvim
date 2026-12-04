@@ -28,7 +28,10 @@ end
 local function core()
   local ok, ui = pcall(require, "opentui.ui")
   if not ok then
-    notify("session-mgr needs hosua/opentui.nvim (add it to the plugin's dependencies): " .. tostring(ui), vim.log.levels.ERROR)
+    notify(
+      "session-mgr needs hosua/opentui.nvim (add it to the plugin's dependencies): " .. tostring(ui),
+      vim.log.levels.ERROR
+    )
     return nil
   end
   return ui
@@ -336,7 +339,7 @@ local function sessions_action(action, ctx)
   elseif action == "save" then
     return require("session-mgr.ui.save").open { on_done = M.refresh }
   elseif action == "save_default" then
-    return save_here("")
+    return save_here ""
   elseif action == "new" then
     return close_then(function()
       require("session-mgr").new()
@@ -580,7 +583,10 @@ local function settings_change(id)
       end
     end
     if row and row.locked then
-      notify(("%s is set by setup() (%s), so settings.json cannot change it"):format(id, row.locked), vim.log.levels.WARN)
+      notify(
+        ("%s is set by setup() (%s), so settings.json cannot change it"):format(id, row.locked),
+        vim.log.levels.WARN
+      )
       return
     end
     local ok, err = settings.cycle(id)

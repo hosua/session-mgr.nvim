@@ -1,9 +1,9 @@
 # session-mgr.nvim
 
-Named, per-project Neovim sessions with a floating picker.
+Named, per-project Neovim sessions in one tabbed window drawn by the OpenTUI core.
 
-Save as many sessions per project as you like, load them from a sortable,
-filterable, mouse-friendly popup, and keep a one-keystroke `default` session
+Save as many sessions per project as you like, load them from a searchable
+window with Sessions, Cleanup, Settings and Processes tabs, and keep a one-keystroke `default` session
 for the lazy case. Sessions are keyed by **git root** (or a marker
 directory, or your home), so they load from anywhere inside the project; every session carries a use count and
 last-used / updated / created times.
@@ -46,10 +46,10 @@ last-used / updated / created times.
 - Neovim **0.11+** (developed on 0.12). Uses float titles/footers, inline
   virtual text, `vim.system`, `vim.uv`, `vim.fs`.
 - `git` (optional): without it projects come from `project.markers`, else your home directory.
-- [popup.nvim](https://github.com/hosua/popup.nvim) (every float, the confirm dialog and the key-help screen),
-  at a version with `popup.confirm.open { menu = true }`, `popup.legend.footer` and
-  `popup.list_menu` `border_legend` (the startup question and the settings menu use them;
-  `:checkhealth session-mgr` says when yours is too old), and
+- [opentui.nvim](https://github.com/hosua/opentui.nvim) (private; the window, the dialogs and the toasts
+  are `require("opentui.ui")`; it needs `bun` once, to build its binary). Without the binary the core
+  draws the same specs with popup.nvim, so every key below still works.
+- [popup.nvim](https://github.com/hosua/popup.nvim), which opentui.nvim draws its floats with, and
   [plenary.nvim](https://github.com/nvim-lua/plenary.nvim) (reads the small JSON files, and the test runner).
 
 ## Install
@@ -71,6 +71,7 @@ return {
     dependencies = {
       "nvim-lua/plenary.nvim",
       { "hosua/popup.nvim", dev = true },
+      { "hosua/opentui.nvim", dev = true },
     },
     cmd = { "SessionMgr" },   -- the load trigger; the keymaps below ride it
     event = "VeryLazy",       -- so autosave runs from startup, not from the first command
@@ -402,71 +403,42 @@ by scanning your mappings for `<cmd>SessionMgr load<cr>`; a Lua function has
 no inspectable right-hand side, so messages would fall back to naming only
 the command (or set `hints.load_key`).
 
-### In the picker
+### In the window
+
+`<leader>sl`, `<leader>sL`, `<leader>sP` and `:SessionMgr`, `cleanup`, `settings`, `procs` open one window
+and pick its tab. The tab strip is `1 Sessions  2 Cleanup  3 Settings  4 Processes`; `1`-`4`, `[` and `]`
+switch tabs, each tab keeps its cursor. The bottom border lists the keys of the tab you are on.
+The standard navigation keys (`j` `k` `J` `K` `gg` `G` `/` `n` `N` `q` ...) come from the core.
+`<leader>ss` opens a one-line prompt instead of the window.
+
+| Tab | Key | Action |
+|---|---|---|
+| Sessions | `⏎` | load the session (on a status line: flip it) |
+| | `s` `S` | save as (prompt) / save the default session |
+| | `e` | new, empty session |
+| | `r` | rename (refuses a name in use) |
+| | `d` | delete (asks; the `default` session asks twice) |
+| | `a` `A` | autosave / autoload on or off |
+| | `/` `p` | search by name or project / show or hide the preview pane |
+| Cleanup | `␣` `a` `A` | mark / mark all shown / unmark |
+| | `u` `f` `o` `t` `c` | filters: never loaded, folder gone, older than, this project or all, clear |
+| | `d` | delete the marked sessions (lists them, asks; the loaded one is asked about on its own) |
+| Settings | `⏎` `␣` | change the option (autoload cycles and is saved; autosave and its interval are for this nvim) |
+| | `x` `e` | reset an option / open settings.json |
+| Processes | `␣` `s` | mark / sort the column |
+| | `x` `X` | `SIGTERM` the row or the marked rows / `SIGKILL` them and everything below (each asks) |
+| | `r` | refresh now |
+
+`n` is the core's "next match", so "new session" is `e` in the window; `<leader>sn` is unchanged.
+
+### In the save prompt
 
 | Keys | Action |
 |---|---|
-| `j` `k` `↓` `↑` `<C-n>` `<C-p>` | move |
-| `gg` `G` `<Home>` `<End>` | first / last; `{count}G` jumps to row `#` |
-| `<C-d>` `<C-u>` | half a page |
-| `<PageDown>` `<PageUp>` `<C-f>` `<C-b>` | a page |
-| mouse wheel | scroll |
-| `l` `h` `→` `←` | next / previous sort column |
-| `1` … `5` | sort by name, uses, last used, updated, created |
-| `o` | reverse the order |
-| click a column header | sort by it; click again to reverse |
-| `a` `<Tab>`, or click a scope tab | this project ⇄ all projects |
-| `s` | autosave on / off for this Neovim (session tabs only; the footer shows which) |
-| `/` | filter by name, live. In the filter: `<CR>` keeps it, `<Esc>` clears it, `↓` `↑` move |
-| `<C-l>` | clear the filter |
-| `<CR>`, double-click | load |
-| click | select |
-| `r` | rename |
-| `d` | delete (asks; the `default` session asks twice, and the second prompt says `load!` opens the most recently saved session, not this name) |
-| `p` | show / hide the preview pane |
-| `C` | open the [clean-up window](#clean-up-sessions) for the session tab you are on (not on Processes) |
-| `?` | help |
-| `q` `<Esc>` | close (the first `<Esc>` clears an active filter) |
-
-Sorting: names start A→Z; counts and dates start newest/highest first;
-"Never" sorts last either way; the same column again reverses. `default` is
-always first within its project. In the all-projects view sessions are
-grouped by project (A→Z) and sorted within each group; `#` keeps counting
-across groups. A filter matches **names only** (fzf-style, smartcase),
-flattens the groups, and shows each row's project after its name; it narrows
-the list while your chosen sort still orders it.
-
-Times: `Just now` under a minute, then `5m 57s ago`, `1h 5m ago`, `1h ago`;
-from one day on the local date and time, `2026-09-19 07:59`. `Created` is a
-date. They refresh once a second while the picker is open.
-
-On the Processes tab the same keys move, sort, filter and close, with these
-differences. Sort keys are `1` … `6` (pid, tree, own memory, threads, cpu,
-command), `/` filters by command line or cwd, `r` refreshes instead of
-renaming, and `d` does nothing.
-
-| Keys | Action |
-|---|---|
-| `<Tab>` `<S-Tab>`, or click a tab | cycle `This project`, `All projects`, `Processes` (`a` still toggles the two session tabs) |
-| `<CR>` `za`, double-click, click the `[+]` / `[-]` box | fold / unfold the row |
-| `zo` `zc` | open / close the row |
-| `zR` `zM` | open / close every row |
-| `<Space>` | mark the row and move down |
-| `x` | `SIGTERM` the selected process (or every marked one), after a confirm |
-| `X` | `SIGKILL` the process and everything below it (or every marked one), after a confirm |
-| `y` | in the second confirm, when the targets include your own nvim |
-| `r` | refresh now |
-| `<C-l>` | clear the filter and the marks |
-| `p` | show / hide the preview pane |
-
-### In the save popup
-
-| Keys | Action |
-|---|---|
-| type | narrows the list; the border says `new session` or `overwrites x.vim` |
-| `<Tab>` `<S-Tab>` `<C-n>` `<C-p>` `↓` `↑` | cycle the matches into the input (the list does not narrow further) |
+| type | the name is checked as you type, under the field |
+| `<Tab>` | cycle this project's saved names into the input |
 | `<CR>` | save; an existing name asks first |
-| `<Esc>` `<C-c>` | cancel |
+| `<Esc>` | cancel |
 
 It opens pre-filled with the active session, so re-saving is `<leader>ss`
 then `<CR>`. Names may contain spaces and unicode; they may not contain `/`
@@ -551,20 +523,7 @@ require("session-mgr").setup {
       "/%.git/",
     },
   },
-  picker = {
-    -- false = follow 'winborder' (falls back to "rounded" when that is empty).
-    border = false,
-    max_width = 0.9, -- fraction of the editor
-    max_height = 0.8,
-    preview = true,
-    preview_min_columns = 120, -- hide the preview pane below this editor width
-    preview_width = 0.4, -- fraction of the picker
-    mouse = true, -- click, double-click, wheel, clickable headers
-    hover = true, -- highlight the row under the mouse (sets 'mousemoveevent' while open)
-    refresh_ms = 1000, -- re-render relative times while open; 0 = never
-    default_sort = { key = "name", dir = "asc" }, -- name|uses|last_used|updated|created
-  },
-  -- The Processes tab of the picker (:SessionMgr procs). Linux only: it reads /proc.
+  -- The Processes tab of the window (:SessionMgr procs). Linux only: it reads /proc.
   procs = {
     refresh_ms = 2000, -- re-sample while the tab is showing; 0 = only on `r`
     -- "pss": proportional memory from /proc/<pid>/smaps_rollup, so shared
@@ -576,8 +535,6 @@ require("session-mgr").setup {
     big_mb = 1024, -- memory at or above this is drawn as a warning
   },
   save_prompt = {
-    width = 60,
-    max_list_height = 10,
     prefill_active = true, -- start with the active session's name typed in
   },
   confirm = {
@@ -606,9 +563,10 @@ require("session-mgr").setup {
 ```
 <!-- config:end -->
 
-Unknown keys, wrong types, fractions outside `(0, 1]` and unknown sort keys
-are reported in one warning that names the option (`picker.previw`), and the
-default is used.
+Unknown keys, wrong types and unknown sort keys are reported in one warning
+that names the option (`procs.memry`), and the default is used. The old
+`picker` and `save_prompt.width` / `max_list_height` options are gone: the
+window is sized and drawn by opentui.nvim.
 
 ### A sample configuration
 
@@ -622,13 +580,7 @@ default is used.
     autosave_interval = 120,               -- write autosave.vim every 2 minutes
     resave_active = true,                  -- keep the active session current on exit / switch
     load = { replace = true },
-    picker = {
-      border = "single",
-      preview_min_columns = 140,           -- I only want the preview on the big monitor
-      default_sort = { key = "last_used", dir = "desc" },
-      refresh_ms = 0,                      -- no ticking clock
-    },
-    save_prompt = { width = 72, max_list_height = 15 },
+    procs = { refresh_ms = 5000 },         -- sample the Processes tab every 5 s
     hooks = {
       pre_save = function(ctx)             -- ctx = { project, name, file, autosave }
         pcall(vim.cmd, "cclose")
@@ -777,53 +729,11 @@ the `sessionoptions` option, and windows that would come back as empty
 splits (floats, NvimTree, neo-tree, quickfix, …; see `close_before_save`) are
 closed first; nvim-tree is reopened afterwards.
 
-## Highlight groups
+## Colours
 
-All are `default` links, so your colorscheme or an explicit
-`vim.api.nvim_set_hl(0, "SessionMgrMatch", { ... })` wins. They are re-applied
-every time a window opens, because some theme switchers (NvChad's base46)
-never fire `ColorScheme`.
-
-| Group | Links to | Used for |
-|---|---|---|
-| `SessionMgrNormal` | `NormalFloat` | float background and text |
-| `SessionMgrBorder` | `FloatBorder` | float borders |
-| `SessionMgrTitle` | `FloatTitle` | float titles |
-| `SessionMgrFooter` | `Comment` | key-hint text in the footer |
-| `SessionMgrFooterKey` | `Special` | the keys in the footer, help and dialogs |
-| `SessionMgrHeader` | `Title` | column titles, help section titles |
-| `SessionMgrHeaderLine` | `SessionMgrNormal` | the whole column-header line |
-| `SessionMgrSortActive` | `Function` | the active sort column, the `/` prompt |
-| `SessionMgrGroup` | `Directory` | project names in the all-projects view |
-| `SessionMgrGroupNote` | `Comment` | project path and rule next to a group name |
-| `SessionMgrGroupLine` | `SessionMgrNormal` | the whole group line |
-| `SessionMgrIndex` | `LineNr` | the `#` column |
-| `SessionMgrName` | `NormalFloat` | session names and ordinary cells |
-| `SessionMgrDefault` | `Constant` | the `default` session's name |
-| `SessionMgrActive` | `DiagnosticOk` | the `●` marking the active session |
-| `SessionMgrAutosaveOn` | `DiagnosticOk` | `on` in the picker footer's `s autosave` hint |
-| `SessionMgrAutosaveOff` | `DiagnosticWarn` | `off` in the picker footer's `s autosave` hint |
-| `SessionMgrDim` | `Comment` | created dates, zero counts, secondary text |
-| `SessionMgrNever` | `NonText` | `Never` |
-| `SessionMgrMatch` | `Search` | characters matched by the filter |
-| `SessionMgrCursorLine` | `CursorLine` | the selected row |
-| `SessionMgrCursorBar` | `Function` | the `▌` on the selected row |
-| `SessionMgrHover` | `Visual` | the row under the mouse |
-| `SessionMgrSelect` | `PmenuSel` | the highlighted row of the startup question |
-| `SessionMgrScopeOn` | `TabLineSel` | the active scope tab |
-| `SessionMgrScopeOff` | `TabLine` | the other scope tab |
-| `SessionMgrSuffix` | `Comment` | the fixed `.vim` in inputs |
-| `SessionMgrWarn` | `DiagnosticWarn` | warnings, `overwrites …`, the non-git note |
-| `SessionMgrDanger` | `DiagnosticError` | destructive dialogs and choices, error toasts |
-| `SessionMgrPreviewKey` | `Identifier` | field names in the preview |
-| `SessionMgrPreviewPath` | `Directory` | the cwd in the preview |
-| `SessionMgrProcTree` | `Comment` | tree glyphs and fold boxes on the Processes tab |
-| `SessionMgrProcCmd` | `NormalFloat` | the command of a non-nvim process |
-| `SessionMgrProcBig` | `DiagnosticWarn` | memory at or above `procs.big_mb` |
-| `SessionMgrMarked` | `DiagnosticInfo` | the `+` mark and the `N marked` line |
-| `SessionMgrMarkedLine` | `Visual` | the whole line of a marked row |
-
-Borders follow `picker.border`, else your `'winborder'`, else `rounded`.
+session-mgr defines no highlight groups of its own any more. The window, the dialogs and the toasts take
+their colours from the theme through opentui.nvim's tokens (`:OpenTUI theme dump`), so a colorscheme or
+base46 theme switch is followed live and every text colour keeps a 4.5:1 contrast.
 
 ## Events and hooks
 

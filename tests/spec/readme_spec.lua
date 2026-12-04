@@ -9,10 +9,7 @@ describe("README", function()
     local chunk = assert(loadstring((block:gsub('^require%("session%-mgr"%)%.setup', "return"))))
     eq(require("session-mgr.config").defaults, chunk())
   end)
-  it("documents every highlight group and every subcommand", function()
-    for name in pairs(require("session-mgr.hl").LINKS) do
-      ok(readme:find("`" .. name .. "`", 1, true), name .. " missing from README")
-    end
+  it("documents every subcommand", function()
     for sub in pairs(require("session-mgr.commands").subcommands) do
       ok(readme:find(":SessionMgr " .. sub, 1, true), sub .. " missing from README")
     end
