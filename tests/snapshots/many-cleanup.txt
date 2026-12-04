@@ -23,4 +23,4 @@
 │                                                                                                  │
 │                                                                                                  │
 │                                                                                                  │
-╰──── j/k move  ⏎ select  ␣ mark  / search  a mark all  u never used  d delete marked  q close ────╯
+╰── j/k move  ␣ mark  / search  a mark all  u never used  o older than  d delete marked  q close ──╯

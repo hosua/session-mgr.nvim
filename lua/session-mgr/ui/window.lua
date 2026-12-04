@@ -36,6 +36,14 @@ local function core()
   return ui
 end
 
+--- Whether the installed core offers an optional field (`opentui.ui.features`).
+--- @param name string
+--- @return boolean
+local function core_feature(name)
+  local ok, ui = pcall(require, "opentui.ui")
+  return ok and ui.features ~= nil and ui.features[name] == true
+end
+
 local function project_of(row)
   return { key = row.key, root = row.root or "", label = row.label, is_git = row.is_git }
 end
@@ -712,6 +720,7 @@ function M.build_spec(parts, tab, opts)
           search = true,
           start = opts.start,
           keys = sk,
+          select_desc = core_feature "select_desc" and "load" or nil,
           preview = {
             position = "right",
             on_preview = function(row, cb)
