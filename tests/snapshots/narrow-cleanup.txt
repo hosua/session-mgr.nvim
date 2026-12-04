@@ -17,4 +17,4 @@
 │                                                            │
 │                                                            │
 │                                                            │
-╰── ⏎ select  ␣ mark  a mark all  d delete marked  q close ──╯
+╰── j/k move  ␣ mark  a mark all  d delete marked  q close ──╯
