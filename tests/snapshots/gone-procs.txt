@@ -1,0 +1,26 @@
+╭──────────────────────────────────────── Session manager ─────────────────────────────────────────╮
+│ 1 Sessions  2 Cleanup  3 Settings  4 Processes                                                   │
+│──────────────────────────────────────────────────────────────────────────────────────────────────│
+│    Command  PID  Tree  PSS  Thr  CPU%                                                            │
+│  Loading…                                                                                        │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰─ j/k move  ⏎ select  ␣ mark  / search  s sort  x term  X kill tree  r refresh  1-4 tab  q close ─╯

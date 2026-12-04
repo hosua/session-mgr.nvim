@@ -1,0 +1,26 @@
+╭──────────────────────────────────────── Session manager ─────────────────────────────────────────╮
+│ 1 Sessions  2 Cleanup  3 Settings  4 Processes                                                   │
+│──────────────────────────────────────────────────────────────────────────────────────────────────│
+│▾ Showing  (1)                                                                                    │
+│    all projects · never used  1 shown · 1 marked                                                 │
+│                                                                                                  │
+│▾ Sessions  (1)                                                                                   │
+│  ● cooli  repo-a · 8 KB · never loaded · saved 2026-09-05 12:00                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──── j/k move  ⏎ select  ␣ mark  / search  a mark all  u never used  d delete marked  q close ────╯

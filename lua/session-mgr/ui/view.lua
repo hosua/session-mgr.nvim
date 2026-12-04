@@ -158,7 +158,7 @@ end
 function M.sessions_sections(d)
   local here = M.session_rows(d.here, d.opts)
   if #here == 0 then
-    here = { M.note("@none-here", "No sessions saved for this project yet · press s to save one") }
+    here = { M.note("@none-here", "Nothing saved here yet · s saves one") }
   end
   local others = M.session_rows(d.others, vim.tbl_extend("force", d.opts, { show_project = true }), true)
   if #others == 0 then
@@ -260,7 +260,7 @@ function M.cleanup_sections(s, o)
   end
   if #rows == 0 then
     rows = {
-      M.note("@none", #s.all == 0 and "No sessions saved yet" or "No session matches these filters · c clears them"),
+      M.note("@none", #s.all == 0 and "No sessions saved yet" or "Nothing matches · c clears the filters"),
     }
   end
   return {

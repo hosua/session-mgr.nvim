@@ -1,0 +1,11 @@
+{
+  "tokens": {
+    "bg": "#1a1b26", "fg": "#c0caf5", "border": "#7aa2f7", "select_bg": "#2f3549", "select_fg": "#ffffff",
+    "dim": "#565f89", "title": "#c0caf5", "section": "#e0af68", "key": "#7dcfff", "desc": "#9aa5ce",
+    "label": "#c0caf5", "mode": "#ff9e64", "bullet": "#7dcfff", "match": "#2ac3de",
+    "danger": "#f7768e", "warn": "#e0af68", "ok": "#9ece6a", "info": "#7aa2f7",
+    "add": "#9ece6a", "remove": "#f7768e", "change": "#e0af68", "hunk": "#bb9af7"
+  },
+  "transparent": false,
+  "truecolor": true
+}
