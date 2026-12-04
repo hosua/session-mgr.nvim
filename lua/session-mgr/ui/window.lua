@@ -221,8 +221,16 @@ local function close_then(fn)
   if h then
     h:close "select"
   end
-  -- Sourcing a session while the window is the current one would restore the layout around it.
-  vim.schedule(fn)
+  -- Sourcing a session while the window is the current one would restore the layout around it,
+  -- so wait (events keep running) until the host has gone.
+  vim.schedule(function()
+    if h then
+      vim.wait(1500, function()
+        return not h:is_open()
+      end, 10)
+    end
+    fn()
+  end)
 end
 
 local function load_session(row)

@@ -27,7 +27,7 @@ end
 --- @field home string|nil
 
 --- The line under the rows of the startup question, naming the remember keys.
-M.AUTOLOAD_HINT = "Y or N picks and never asks again (:SessionMgr settings to change)."
+M.AUTOLOAD_HINT = "Shift+Y or Shift+N picks and never asks again (:SessionMgr settings to change)."
 
 --- Body of the startup question: the facts, a blank line, the hint. Pure.
 --- @param info SessionMgrAutoloadInfo
@@ -89,11 +89,7 @@ end
 --- @param opts { title: string, lines: string[], yes: string, no: string, danger: boolean|nil }
 --- @param cb fun(yes: boolean)
 local function yes_no(opts, cb)
-  local ok, ui = pcall(require, "opentui.ui")
-  if not ok then
-    return cb(false)
-  end
-  ui.confirm {
+  require("session-mgr.dialog").confirm({
     title = opts.title,
     danger = opts.danger,
     lines = opts.lines,
@@ -101,10 +97,9 @@ local function yes_no(opts, cb)
       { key = "y", label = opts.yes },
       { key = "n", label = opts.no, default = true },
     },
-    on_choice = function(key)
-      cb(key == "y")
-    end,
-  }
+  }, function(key)
+    cb(key == "y")
+  end)
 end
 
 --- Ask whether to load the latest session. A function field so tests can stub it.
@@ -113,23 +108,18 @@ end
 --- @param info SessionMgrAutoloadInfo
 --- @param cb fun(yes: boolean, remember: boolean)
 function M.ask_autoload(info, cb)
-  local ok, ui = pcall(require, "opentui.ui")
-  if not ok then
-    return cb(false, false)
-  end
-  ui.confirm {
+  require("session-mgr.dialog").confirm({
     title = "Load your last session?",
     lines = M.autoload_lines(info),
     choices = {
       { key = "y", label = "Load it" },
       { key = "n", label = "Start empty", default = true },
-      { key = "Y", label = "Load it, and always load it" },
-      { key = "N", label = "Start empty, and never ask again" },
+      { key = "Y", label = "Load it, and always load it (Shift+Y)" },
+      { key = "N", label = "Start empty, and never ask again (Shift+N)" },
     },
-    on_choice = function(key)
-      cb(key == "y" or key == "Y", key == "Y" or key == "N")
-    end,
-  }
+  }, function(key)
+    cb(key == "y" or key == "Y", key == "Y" or key == "N")
+  end)
 end
 
 --- Ask whether a pending directory may hold a session. A function field so

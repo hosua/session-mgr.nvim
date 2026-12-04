@@ -17,7 +17,10 @@ function M.collect()
       local bt, name = vim.bo[b].buftype, vim.api.nvim_buf_get_name(b)
       if bt == "terminal" then
         local chan = vim.bo[b].channel
-        if chan and chan > 0 and vim.fn.jobwait({ chan }, 0)[1] == -1 then
+        -- The OpenTUI core draws its windows in a terminal buffer (filetype "opentui"): that is a
+        -- window of the editor, not work of yours, and it closes with the load.
+        local is_window = vim.bo[b].filetype == "opentui"
+        if not is_window and chan and chan > 0 and vim.fn.jobwait({ chan }, 0)[1] == -1 then
           table.insert(loss.terminals, { bufnr = b, name = name })
         end
       elseif vim.bo[b].modified and (bt == "" or bt == "acwrite") then
@@ -70,21 +73,14 @@ function M.ask(loss, cb, verb)
   local n = #loss.modified + #loss.unnamed
   local title = n > 0 and ("%d unsaved buffer%s"):format(n, n == 1 and "" or "s")
     or ("%d running terminal%s"):format(#loss.terminals, #loss.terminals == 1 and "" or "s")
-  local ok, ui = pcall(require, "opentui.ui")
-  if not ok then
-    -- Nothing to ask with: refuse rather than wipe buffers unasked.
-    require("session-mgr.session").notify("Not " .. verb .. "ed: hosua/opentui.nvim is missing", vim.log.levels.ERROR)
-    return cb(nil)
-  end
-  ui.confirm {
+  require("session-mgr.dialog").confirm({
     title = title,
     danger = true,
     lines = lines,
     choices = choices,
-    on_choice = function(key)
-      cb(key == "w" and "write" or key == "d" and "discard" or nil)
-    end,
-  }
+  }, function(key)
+    cb(key == "w" and "write" or key == "d" and "discard" or nil)
+  end)
 end
 
 return M
