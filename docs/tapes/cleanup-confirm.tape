@@ -1,11 +1,11 @@
-# docs/tapes/cleanup-confirm.tape: the bulk clean-up window (the red delete confirmation).
+# docs/tapes/cleanup-confirm.tape: `d` on the Cleanup tab: the confirm lists every marked session, No is the default.
 # Regenerate:  bash docs/tapes/capture.sh cleanup-confirm
-# Rows shown:  :SessionMgr cleanup (docs/tapes/FEATURES.md)
+# Rows shown:  S05 (docs/tapes/FEATURES.md)
 Require bash
 Set Shell "bash"
 Set FontSize 15
 Set Width 1300
-Set Height 600
+Set Height 700
 Set Padding 14
 Set TypingSpeed 60ms
 Set Theme "Catppuccin Mocha"
@@ -18,13 +18,13 @@ Type 'nvim() { command nvim --clean -u "$INIT" "$@"; }; cd $SMOKE_ROOT/work && c
 Enter
 Show
 
-Type "nvim"
+Type "nvim a.txt"
 Enter
 Sleep 2s
 Type ":SessionMgr cleanup"
 Enter
+Sleep 2s
+Type "d"
 Sleep 1500ms
-Enter
-Sleep 1s
 Screenshot docs/media/cleanup-confirm.png
 Sleep 500ms

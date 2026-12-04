@@ -1,11 +1,11 @@
-# docs/tapes/picker-autosave-off.tape: pressing s in the picker flips the footer to "s autosave off".
-# Regenerate:  bash docs/tapes/capture.sh picker-autosave-off
-# Rows shown:  picker autosave footer (docs/tapes/FEATURES.md)
+# docs/tapes/sessions-autosave-off.tape: `a` on the Sessions tab turns autosave off; the Status line says so.
+# Regenerate:  bash docs/tapes/capture.sh sessions-autosave-off
+# Rows shown:  S02 (docs/tapes/FEATURES.md)
 Require bash
 Set Shell "bash"
 Set FontSize 15
-Set Width 1100
-Set Height 600
+Set Width 1300
+Set Height 700
 Set Padding 14
 Set TypingSpeed 60ms
 Set Theme "Catppuccin Mocha"
@@ -17,12 +17,13 @@ Enter
 Type 'nvim() { command nvim --clean -u "$INIT" "$@"; }; cd $SMOKE_ROOT/work && clear'
 Enter
 Show
-Type "nvim"
+
+Type "nvim a.txt"
 Enter
 Sleep 2s
 Type " sl"
-Sleep 1500ms
-Type "s"
+Sleep 2s
+Type "a"
 Sleep 1s
-Screenshot docs/media/picker-autosave-off.png
+Screenshot docs/media/sessions-autosave-off.png
 Sleep 500ms

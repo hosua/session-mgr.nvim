@@ -20,6 +20,7 @@ live_prepare
 export XDG_CONFIG_HOME="${REAL_HOME}/.config" XDG_CACHE_HOME="${REAL_HOME}/.cache"
 FAKE="${LIVE_TMP}/h/u"
 mkdir -p "${FAKE}/plain" "${FAKE}/mark/sub"
+live_fake_home_dev "${FAKE}"
 export HOME="${FAKE}"
 echo one >"${FAKE}/mark/a.txt"
 : >"${FAKE}/mark/.session-root"
