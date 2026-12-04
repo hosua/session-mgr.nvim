@@ -121,12 +121,12 @@ function M.session_rows(rows, opts, by_project)
   return out
 end
 
---- A line that is not a choice: the cursor skips it.
+--- A line that is not a session: dim text. (Not `disabled`, and `desc` rather than `dim`: the core draws both below 4.5:1.)
 --- @param id string
 --- @param text string
 --- @return table
 function M.note(id, text)
-  return { id = id, label = text, hl = "dim", disabled = true }
+  return { id = id, label = text, hl = "desc" }
 end
 
 --- The autosave and autoload lines at the top of the Sessions tab. ⏎ on one flips it.
@@ -147,7 +147,7 @@ function M.status_rows(o)
       id = "@autoload",
       label = "Autoload",
       hint = load,
-      hl = o.locked and "warn" or (o.autoload == "never" and "dim" or "ok"),
+      hl = o.locked and "warn" or (o.autoload == "never" and "desc" or "ok"),
     },
   }
 end
@@ -272,8 +272,7 @@ function M.cleanup_sections(s, o)
           id = "@filter",
           label = ("%s · %s"):format(s.scope == "all" and "all projects" or "this project", describe),
           hint = ("%d shown · %d marked"):format(#visible, marked),
-          hl = marked > 0 and "info" or "dim",
-          disabled = true,
+          hl = marked > 0 and "info" or "desc",
         },
       },
     },
@@ -320,15 +319,14 @@ function M.settings_sections(o)
       id = "paths",
       title = "Paths",
       rows = {
-        { id = "@root", label = "sessions", hint = paths.tilde(o.root, o.home), disabled = true },
+        { id = "@root", label = "sessions", hint = paths.tilde(o.root, o.home) },
         {
           id = "@file",
           label = "settings.json",
           hint = file_hint,
           hl = o.file_error and "warn" or nil,
-          disabled = true,
         },
-        { id = "@default", label = "default session", hint = o.default_name, disabled = true },
+        { id = "@default", label = "default session", hint = o.default_name },
       },
     },
   }
@@ -376,7 +374,7 @@ function M.procs_rows(visible, o)
         threads = n.proc and n.proc.threads or 0,
         cpu = n.cpu or 0,
       },
-      hl = (n.tree >= big) and "warn" or (n.pid == nil and "dim" or nil),
+      hl = (n.tree >= big) and "warn" or (n.pid == nil and "desc" or nil),
     }
   end
   return out
