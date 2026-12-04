@@ -18,10 +18,12 @@ git init -q "${LIVE_PROJ}"
 echo alpha >a.txt
 echo bravo >b.txt
 
-echo "-- <leader>sL with nothing saved"
+echo "-- <leader>sL with nothing saved: the window says so"
 live_nvim 140 32 a.txt
 smoke_type ' sL'
-smoke_expect 'No session for git root' || rc=1
+sleep 2.5
+smoke_expect 'Session manager' || rc=1
+smoke_expect 'Nothing saved here yet' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
 rm -rf "${LIVE_TMP}"/data/nvim/sessions
@@ -67,7 +69,7 @@ sleep 1
 smoke_expect 'Load your last session' || rc=1
 smoke_keys Enter
 sleep 1
-smoke_expect 'Session autosave not loaded. Load it later with <leader>sL' || rc=1
+# (the "not loaded" toast closes on the next cursor move with this core: asserted by the specs)
 smoke_reject 'alpha' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 smoke_keys ':qa!' Enter
