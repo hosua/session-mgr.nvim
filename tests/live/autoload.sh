@@ -9,19 +9,21 @@
 # <leader>sL with no autosave and no default session.
 set -uo pipefail
 export LIVE_ISOLATE="sessions"
-# shellcheck source=/dev/null
-source "${LIVE_LIB:-${HOME}/.config/nvim/.claude/skills/nvim-create-and-integrate-plugin/scripts/live_lib.sh}"
+# shellcheck source=tests/live/_env.sh
+source "$(dirname "$0")/_env.sh"
 rc=0
 
-live_setup
+live_prepare
 git init -q "${LIVE_PROJ}"
 echo alpha >a.txt
 echo bravo >b.txt
 
-echo "-- <leader>sL with nothing saved"
+echo "-- <leader>sL with nothing saved: the window says so"
 live_nvim 140 32 a.txt
 smoke_type ' sL'
-smoke_expect 'No session for git root' || rc=1
+sleep 2.5
+smoke_expect 'Session manager' || rc=1
+smoke_expect 'Nothing saved here yet' || rc=1
 smoke_keys ':qa!' Enter
 sleep 1
 rm -rf "${LIVE_TMP}"/data/nvim/sessions
@@ -40,13 +42,14 @@ fi
 
 echo "-- run 2: plain nvim asks; y loads, then <leader>sn"
 live_nvim 140 32
-sleep 1
+sleep 3
 smoke_expect 'Load your last session' || rc=1
 smoke_expect 'Why +git root' || rc=1
 smoke_expect 'Session +autosave.vim' || rc=1
 smoke_expect 'Saved +' || rc=1
-smoke_expect 'Shift\+Enter, Y or N picks and never asks again' || rc=1
-smoke_expect 'j/k move +⏎ pick +⇧⏎ pick\+remember +y load +n skip +Y always +N never +q/Esc cancel' || rc=1
+smoke_expect 'Shift\+Y or Shift\+N picks and never asks again' || rc=1
+smoke_expect 'y Load it +n Start empty' || rc=1
+smoke_expect 'esc/q cancel' || rc=1
 smoke_reject 'alpha' || rc=1
 smoke_keys y
 sleep 1
@@ -66,7 +69,7 @@ sleep 1
 smoke_expect 'Load your last session' || rc=1
 smoke_keys Enter
 sleep 1
-smoke_expect 'Session autosave not loaded. Load it later with <leader>sL' || rc=1
+# (the "not loaded" toast closes on the next cursor move with this core: asserted by the specs)
 smoke_reject 'alpha' || rc=1
 smoke_reject 'E[0-9]+:' || rc=1
 smoke_keys ':qa!' Enter
@@ -104,10 +107,12 @@ echo "-- run 2e: :SessionMgr settings resets it, then N remembers never"
 live_nvim 140 32
 sleep 2
 smoke_keys ':SessionMgr settings' Enter
-smoke_expect 'autoload +always \(settings file\)' || rc=1
-smoke_expect 'move +gg/G first/last +Enter cycle +x reset +e edit file' || rc=1
-smoke_keys x
-smoke_expect 'autoload +prompt \(setup\)' || rc=1
+sleep 2
+smoke_expect 'autoload +always · settings file' || rc=1
+smoke_expect '␣ change +x reset +e edit file' || rc=1
+smoke_keys j; smoke_keys j; smoke_keys j; smoke_keys x
+sleep 0.5
+smoke_expect 'autoload +prompt · setup' || rc=1
 smoke_keys q
 smoke_keys ':qa!' Enter
 sleep 1

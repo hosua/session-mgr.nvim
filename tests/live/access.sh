@@ -10,12 +10,12 @@
 set -uo pipefail
 export LIVE_ISOLATE="sessions"
 REAL_HOME=${HOME}
-# shellcheck source=/dev/null
-source "${LIVE_LIB:-${HOME}/.config/nvim/.claude/skills/nvim-create-and-integrate-plugin/scripts/live_lib.sh}"
+# shellcheck source=tests/live/_env.sh
+source "$(dirname "$0")/_env.sh"
 rc=0
 [ "$(id -u)" = 0 ] && { echo "skip: running as root"; exit 0; }
 
-live_setup
+live_prepare
 export XDG_CONFIG_HOME="${REAL_HOME}/.config" XDG_CACHE_HOME="${REAL_HOME}/.cache"
 SESS="${LIVE_TMP}/data/nvim/sessions"
 roots() { find "${SESS}" -name approved_roots.json -exec cat {} + 2>/dev/null; }
@@ -32,7 +32,7 @@ ask_case() { # dir file reason-regex
     rm -rf "${key}"
     live_nvim 140 32 "${file}"
     smoke_type ' ss'
-    sleep 1
+    sleep 2
     smoke_expect 'Create a session for' || rc=1
     smoke_expect "${reason}" || rc=1
     smoke_expect 'root and sudo' || rc=1
@@ -67,6 +67,7 @@ ask_case / "${LIVE_TMP}/gitea.txt" 'parent of your home'
 
 FAKE="${LIVE_TMP}/h/u"
 mkdir -p "${FAKE}/d555" "${FAKE}/d000"
+live_fake_home_dev "${FAKE}"
 export HOME="${FAKE}"
 chmod 555 "${FAKE}/d555"
 ask_case "${FAKE}/d555" "${LIVE_TMP}/gitea.txt" 'no write access'

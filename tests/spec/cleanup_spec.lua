@@ -1,5 +1,4 @@
 local cleanup = require "session-mgr.cleanup"
-local render = require "session-mgr.ui.cleanup_render"
 
 local NOW = os.time { year = 2026, month = 9, day = 19, hour = 12 }
 local DAY = 86400
@@ -135,42 +134,15 @@ describe("cleanup order", function()
   end)
 end)
 
-describe("cleanup render", function()
-  local rows = { row("a", "x", nil), row("b", "y", NOW - DAY) }
-  it("shows never for unused rows, a header, and marks", function()
-    local out = render.render(cleanup.new(rows, "all"), NOW, { height = 10 })
-    ok(out.lines[1]:find "never used" and out.lines[1]:find "1 marked", out.lines[1])
-    ok(out.lines[3]:find "%[x%]" and out.lines[3]:find "never", out.lines[3])
-    eq(1, out.marked)
+describe("cleanup folder-gone filter", function()
+  local a, b = row("a", "x", nil), row("b", "y", nil)
+  b.gone = true
+  it("keeps only the sessions whose project folder is gone", function()
+    local s = cleanup.set_filters(cleanup.new({ a, b }, "all"), { never = false, gone = true })
+    eq({ "y" }, names(cleanup.visible(s)))
   end)
-  it("is never narrower than its legend", function()
-    local out = render.render(cleanup.new(rows, "all"), NOW, { height = 10 })
-    local w = 2
-    for _, c in ipairs(out.footer) do
-      w = w + vim.fn.strdisplaywidth(c[1])
-    end
-    ok(out.width >= w)
-  end)
-  it("legend uses icons, not <CR>", function()
-    local text = ""
-    for _, c in ipairs(render.footer "all") do
-      text = text .. c[1]
-    end
-    ok(text:find "⏎" and text:find "␣" and not text:find "<", text)
-  end)
-  it("says so when nothing matches", function()
-    local out = render.render(cleanup.set_filters(cleanup.new(rows, "all"), { name = "zzz" }), NOW, { height = 10 })
-    ok(out.lines[3]:find "nothing matches")
-  end)
-  it("scrolls to keep the cursor in view", function()
-    local many = {}
-    for i = 1, 30 do
-      many[i] = row("a", ("s%02d"):format(i), nil)
-    end
-    local s = cleanup.new(many, "all")
-    s.cursor = 25
-    local out = render.render(s, NOW, { height = 5 })
-    eq(21, out.top)
-    eq(5 + render.CHROME, #out.lines)
+  it("counts as an active filter and is named in the header", function()
+    eq(false, cleanup.is_empty { gone = true })
+    ok(cleanup.describe({ gone = true }, tostring, tostring):find("folder gone", 1, true))
   end)
 end)

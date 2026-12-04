@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
-# Regenerates the autosave README media in docs/media/ with vhs, no AI needed.
+# Regenerates the README media in docs/media/ with vhs, no AI needed.
 # Fixtures live under a fixed /tmp path so frames show no home dir or hostname.
-#   picker-autosave-on.tape   -> picker-autosave-on.png
-#   picker-autosave-off.tape  -> picker-autosave-off.png
-#   autoload.tape             -> autoload.png
-#   settings.tape             -> settings.png
-#   new-session.tape          -> new-session.png
-#   cleanup.tape              -> cleanup.png
-#   cleanup-confirm.tape      -> cleanup-confirm.png
-# Usage: bash docs/tapes/capture.sh [picker-autosave-on|picker-autosave-off|autoload|settings|new-session]
+# Needs a built opentui.nvim (OPENTUI_DIR, else the dev checkout) and popup.nvim (POPUP_DIR).
+#   sessions                -> sessions.png               (<leader>sl)
+#   sessions-autosave-off   -> sessions-autosave-off.png  (<leader>sl, a)
+#   other-projects          -> other-projects.png         (<leader>sL)
+#   cleanup                 -> cleanup.png                (:SessionMgr cleanup)
+#   cleanup-confirm         -> cleanup-confirm.png        (d on Cleanup)
+#   settings                -> settings.png               (:SessionMgr settings)
+#   processes               -> processes.png              (<leader>sP, own process namespace)
+#   save-prompt             -> save-prompt.png            (<leader>ss)
+#   overwrite               -> overwrite.png              (save over an existing name)
+#   unsaved                 -> unsaved.png                (load with an unsaved buffer)
+#   delete-confirm          -> delete-confirm.png         (d on Sessions)
+#   load-flow               -> load-flow.gif              (<leader>sl, search, load)
+#   autoload                -> autoload.png               (startup question)
+#   new-session             -> new-session.png            (<leader>sn)
+# Usage: bash docs/tapes/capture.sh [tape-name]
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../.." && pwd)"
@@ -21,7 +29,7 @@ command -v vhs >/dev/null || {
 }
 
 cd "${REPO}"
-for tape in picker-autosave-on picker-autosave-off autoload settings new-session cleanup cleanup-confirm; do
+for tape in sessions sessions-autosave-off other-projects cleanup cleanup-confirm settings processes save-prompt overwrite unsaved delete-confirm load-flow autoload new-session; do
     [ -z "${ONLY}" ] || [ "${ONLY}" = "${tape}" ] || continue
     # Fresh fixtures for every tape, so one run's saves never show in the next.
     rm -rf "${DEMO}"

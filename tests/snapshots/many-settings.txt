@@ -1,0 +1,26 @@
+╭──────────────────────────────────────── Session manager ─────────────────────────────────────────╮
+│ 1 Sessions  2 Cleanup  3 Settings  4 Processes                                                   │
+│──────────────────────────────────────────────────────────────────────────────────────────────────│
+│▾ Options  (3)                                                                                    │
+│  • autosave           on · this nvim only · ⏎ flips                                              │
+│  • autosave interval  5m · this nvim only · ⏎ edits                                              │
+│  • autoload           prompt · settings file · ⏎ cycles                                          │
+│                                                                                                  │
+│▾ Paths  (3)                                                                                      │
+│  • sessions         ~/.local/share/nvim/sessions                                                 │
+│  • settings.json    ~/.local/share/nvim/sessions/settings.json                                   │
+│  • default session  default                                                                      │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──────── j/k move  J/K header  ⏎ select  ␣ change  x reset  e edit file  1-4 tab  q close ────────╯

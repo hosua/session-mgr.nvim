@@ -3,36 +3,34 @@
 Commands, keys and options are documented in README.md. In short:
 
 :SessionMgr save [name]     save a session for this project
-:SessionMgr load [name]     load one (no name opens the picker)
-:SessionMgr procs           open the Processes tab
-:SessionMgr cleanup [all|project]  bulk-delete sessions (also C in the picker)
+:SessionMgr [load [name]]   load one (no name opens the window on Sessions)
+:SessionMgr procs           open the window on the Processes tab
+:SessionMgr cleanup [all|project]  the Cleanup tab: bulk-delete sessions
 :SessionMgr settings        permanent options (autoload) and their source
 :SessionMgr autoload [prompt|always|never|toggle]  set the startup question (saved)
-:checkhealth session-mgr    check Neovim, popup.nvim, plenary.nvim and storage
+:checkhealth session-mgr    check Neovim, opentui.nvim, plenary.nvim and storage
 
 A project is the git root, else the nearest parent with a marker file
 (`.hg`, `.session-root`), else your home directory. A plain `nvim` in a
 project with a saved session asks before loading the most recently saved
 one (option `autoload`), with a
-menu: j/k move over "Load it" and "Start empty" (starts on the second), Enter
-picks the highlighted row, y loads, n starts empty, q and Esc start empty. Y
-(always load), N (never ask) and Shift+Enter (the highlighted row) also save
-the answer to <sessions root>/settings.json. Shift+Enter needs a terminal that
-reports it (kitty keyboard protocol; st and alacritty need a mapping); Y and N
-work everywhere. `autoload = "always"` loads without asking and `false` never
+dialog: j/k move over the choices (it starts on "Start empty"), Enter picks the
+highlighted one, y loads, n starts empty, q and Esc start empty. Shift+Y
+(always load) and Shift+N (never ask) also save the answer to
+<sessions root>/settings.json. `autoload = "always"` loads without asking and `false` never
 offers it. A value in settings.json wins over "prompt" and "always" in setup();
 `false` (and `autosave = false`) stays off whatever the file says.
-:SessionMgr settings lists each option with its value and source: Enter cycles
-and saves, x resets (setup decides again), e edits the file, q closes.
+:SessionMgr settings is the Settings tab: each option with its value and source.
+Enter or Space cycles and saves, x resets (setup decides again), e edits the
+file, q closes.
 :checkhealth shows whether settings.json parses.
-:SessionMgr cleanup opens a list of sessions of every project (`project` limits
-it to this one). It starts with the "never used" filter on and those rows
-marked. j/k move, Space marks, a marks all shown, A unmarks all, n toggles
-never used, o asks for a date (2026-01-31, 30d, 2w, 6m) and shows sessions
-last active before it, m filters by name, p by project, c clears the filters,
-t switches between all projects and this one, Enter or d deletes the marked
-rows after a confirmation, q closes. The session loaded in this nvim is kept
-unless you confirm it separately.
+:SessionMgr cleanup is the Cleanup tab: sessions of every project (`project`
+limits it to this one). It starts with the "never used" filter on and those
+rows marked. j/k move, Space marks, a marks all shown, A unmarks all, u toggles
+never used, f folder gone, o asks for a date (2026-01-31, 30d, 2w, 6m), t
+switches between all projects and this one, c clears the filters, d deletes the
+marked rows after a confirmation, q closes. The session loaded in this nvim is
+kept unless you confirm it separately.
 Setting `project.fallback = "cwd"` makes a directory outside git its own project.
 A parent of your home (`/`, `/home`), or a directory you cannot read or write
 (`project.require_access`, default true), asks once before it may hold a
@@ -43,7 +41,7 @@ Buffers matching the `ignore` option (git commit messages and the like) do not
 count as open files: the exit autosave is skipped while one is current, and
 the startup question never appears with one open.
 
-Requires popup.nvim (floats, confirm menu, border legends, key help; the version
-with popup.confirm menu mode) and plenary.nvim.
+Requires opentui.nvim (the window, dialogs and toasts; popup.nvim draws them when
+its binary is missing) and plenary.nvim.
 
  vim:tw=78:ft=help:norl:

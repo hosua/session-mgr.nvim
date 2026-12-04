@@ -75,20 +75,7 @@ M.defaults = {
       "/%.git/",
     },
   },
-  picker = {
-    -- false = follow 'winborder' (falls back to "rounded" when that is empty).
-    border = false,
-    max_width = 0.9, -- fraction of the editor
-    max_height = 0.8,
-    preview = true,
-    preview_min_columns = 120, -- hide the preview pane below this editor width
-    preview_width = 0.4, -- fraction of the picker
-    mouse = true, -- click, double-click, wheel, clickable headers
-    hover = true, -- highlight the row under the mouse (sets 'mousemoveevent' while open)
-    refresh_ms = 1000, -- re-render relative times while open; 0 = never
-    default_sort = { key = "name", dir = "asc" }, -- name|uses|last_used|updated|created
-  },
-  -- The Processes tab of the picker (:SessionMgr procs). Linux only: it reads /proc.
+  -- The Processes tab of the window (:SessionMgr procs). Linux only: it reads /proc.
   procs = {
     refresh_ms = 2000, -- re-sample while the tab is showing; 0 = only on `r`
     -- "pss": proportional memory from /proc/<pid>/smaps_rollup, so shared
@@ -100,8 +87,6 @@ M.defaults = {
     big_mb = 1024, -- memory at or above this is drawn as a warning
   },
   save_prompt = {
-    width = 60,
-    max_list_height = 10,
     prefill_active = true, -- start with the active session's name typed in
   },
   confirm = {
@@ -128,7 +113,6 @@ M.defaults = {
   toast = true,
 }
 
-local SORT_KEYS = { name = true, uses = true, last_used = true, updated = true, created = true }
 local PROC_SORT_KEYS = { pid = true, tree = true, own = true, threads = true, cpu = true, command = true }
 
 local resolved
@@ -152,7 +136,6 @@ end
 local OPTIONAL = {
   sessionoptions = "table",
   autoload = "string",
-  ["picker.border"] = { "string", "table" },
   ["hints.load_key"] = "string",
   ["hooks.pre_save"] = "function",
   ["hooks.post_save"] = "function",
@@ -177,10 +160,6 @@ local function type_errors(cfg, defaults, prefix, out)
   return out
 end
 
-local function fraction(v)
-  return type(v) == "number" and v > 0 and v <= 1
-end
-
 --- @param opts table|nil
 --- @return SessionMgrConfig cfg, string[] problems
 function M.resolve(opts)
@@ -192,20 +171,6 @@ function M.resolve(opts)
   local cfg = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)
   vim.list_extend(problems, type_errors(cfg, M.defaults, "", {}))
 
-  if type(cfg.picker) == "table" then
-    for _, k in ipairs { "max_width", "max_height", "preview_width" } do
-      if type(cfg.picker[k]) == "number" and not fraction(cfg.picker[k]) then
-        problems[#problems + 1] = ("picker.%s must be in (0, 1], got %s"):format(k, cfg.picker[k])
-        cfg.picker[k] = M.defaults.picker[k]
-      end
-    end
-    local sort = cfg.picker.default_sort
-    if type(sort) == "table" and not (SORT_KEYS[sort.key] and (sort.dir == "asc" or sort.dir == "desc")) then
-      problems[#problems + 1] =
-        "picker.default_sort must be { key = name|uses|last_used|updated|created, dir = asc|desc }"
-      cfg.picker.default_sort = vim.deepcopy(M.defaults.picker.default_sort)
-    end
-  end
   if type(cfg.procs) == "table" then
     local pc = cfg.procs
     if type(pc.memory) == "string" and pc.memory ~= "pss" and pc.memory ~= "rss" then
