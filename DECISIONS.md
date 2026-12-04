@@ -62,3 +62,12 @@ Spec: `design/docs/plugins/session-mgr.md` of the OpenTUI rewrite. Core: opentui
 - Form tab bodies, for a real Settings form.
 - opentui.nvim as a lazy `dependencies` entry of the session-mgr spec in the config repo (`require`
   finds it through lazy's module loader today).
+
+## Processes tab moved to nvim-proc-mgr.nvim (2026-12-04)
+
+- The Processes tab, the `/proc` collector, the kill code, the `procs` config table and their tests are
+  gone; nvim-proc-mgr.nvim owns them (design/docs/plugins/session-mgr.md, nvim-proc-mgr.md).
+- Sessions gets a `P` "processes…" key only when `pcall(require, "nvim-proc-mgr")` works, so the legend never
+  shows a key that does nothing (rule 07). `:SessionMgr procs` runs `:NvimProcMgr` or says how to install it.
+- A leftover `procs = {...}` in a user's setup() gives one "moved" warning instead of many "unknown key" lines.
+- Media captured with four tabs (sessions.png and others) still show `4 Processes`; recapture with docs/tapes/capture.sh.

@@ -8,7 +8,6 @@
 #   cleanup                 -> cleanup.png                (:SessionMgr cleanup)
 #   cleanup-confirm         -> cleanup-confirm.png        (d on Cleanup)
 #   settings                -> settings.png               (:SessionMgr settings)
-#   processes               -> processes.png              (<leader>sP, own process namespace)
 #   save-prompt             -> save-prompt.png            (<leader>ss)
 #   overwrite               -> overwrite.png              (save over an existing name)
 #   unsaved                 -> unsaved.png                (load with an unsaved buffer)
@@ -29,7 +28,7 @@ command -v vhs >/dev/null || {
 }
 
 cd "${REPO}"
-for tape in sessions sessions-autosave-off other-projects cleanup cleanup-confirm settings processes save-prompt overwrite unsaved delete-confirm load-flow autoload new-session; do
+for tape in sessions sessions-autosave-off other-projects cleanup cleanup-confirm settings save-prompt overwrite unsaved delete-confirm load-flow autoload new-session; do
     [ -z "${ONLY}" ] || [ "${ONLY}" = "${tape}" ] || continue
     # Fresh fixtures for every tape, so one run's saves never show in the next.
     rm -rf "${DEMO}"

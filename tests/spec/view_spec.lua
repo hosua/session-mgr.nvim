@@ -316,60 +316,12 @@ describe("view.every", function()
   end)
 end)
 
-describe("view.procs", function()
-  local fx = require "fixture_procs"
-  local pm = require "session-mgr.ui.procs_model"
-  local forest = fx.forest()
-  local state = pm.reduce(pm.new { forest = forest, sort = { key = "pid", dir = "asc" } }, { type = "open_all" })
-  local rows = view.procs_rows(pm.visible(state), { big_kb = 1 })
-
-  it("a table row per process with the tree glyphs in the command", function()
-    ok(#rows > 3)
-    local nested
-    for _, r in ipairs(rows) do
-      if r.cells.command:find("└─", 1, true) or r.cells.command:find("├─", 1, true) then
-        nested = r
-      end
-    end
-    ok(nested, "a nested row")
-  end)
-  it("ids are the pids as strings, so a refresh keeps the cursor and marks", function()
-    for _, r in ipairs(rows) do
-      if r.cells.pid ~= "" then
-        eq(r.cells.pid, r.id)
-      end
-    end
-  end)
-  it("sort values are numbers so `s` orders memory by size, not by text", function()
-    for _, r in ipairs(rows) do
-      eq("number", type(r.sort.tree))
-      eq("number", type(r.sort.cpu))
-    end
-  end)
-  it("memory at or above big_mb is a warn row; the orphans root is dim and has no pid", function()
-    eq("warn", rows[1].hl)
-    local small = view.procs_rows(pm.visible(state), { big_kb = math.huge })
-    local orphans
-    for _, r in ipairs(small) do
-      if r.id == "orphans" then
-        orphans = r
-      end
-    end
-    ok(orphans, "orphans row")
-    eq("desc", orphans.hl)
-    eq("", orphans.cells.pid)
-  end)
-  it("columns say PSS or RSS", function()
-    eq("PSS", view.procs_columns("pss")[4].title)
-    eq("RSS", view.procs_columns("rss")[4].title)
-  end)
-end)
-
 describe("view.is_tab", function()
-  it("knows the four tabs", function()
-    for _, id in ipairs { "sessions", "cleanup", "settings", "procs" } do
+  it("knows the three tabs", function()
+    for _, id in ipairs { "sessions", "cleanup", "settings" } do
       eq(true, view.is_tab(id))
     end
+    eq(false, view.is_tab "procs")
     eq(false, view.is_tab "nope")
     eq(false, view.is_tab "")
   end)

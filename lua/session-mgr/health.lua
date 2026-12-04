@@ -114,12 +114,11 @@ function M.check()
     end
   end
 
-  h.start "session-mgr: processes tab"
-  local ok_procs, why = require("session-mgr.procs.collect").supported()
-  if ok_procs then
-    h.ok("/proc and ps found; memory shown as " .. cfg.procs.memory:upper())
+  h.start "session-mgr: processes"
+  if pcall(require, "nvim-proc-mgr") then
+    h.ok "nvim-proc-mgr found: the Sessions tab has a Processes key and :SessionMgr procs opens it"
   else
-    h.warn(why)
+    h.info "nvim-proc-mgr.nvim is not installed: no Processes key (the processes view moved there)"
   end
 
   h.start "session-mgr: editor"

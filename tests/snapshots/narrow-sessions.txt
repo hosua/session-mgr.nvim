@@ -1,5 +1,5 @@
 ╭───────────────────── Session manager ──────────────────────╮
-│ 1 Sessions  2 Cleanup  3 Settings  4 Processes             │
+│ 1 Sessions  2 Cleanup  3 Settings                          │
 │────────────────────────────────────────────────────────────│
 │▾ Status  (2)                   │ Preview                   │
 │  • Autosave  on · every 5m     │  Nothing selected         │

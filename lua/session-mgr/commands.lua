@@ -43,7 +43,7 @@ M.subcommands = {
     require("session-mgr.ui.window").open("sessions", { all = true })
   end,
   procs = function()
-    require("session-mgr.ui.window").open "procs"
+    require("session-mgr.procs").open()
   end,
   cleanup = function(args)
     if #args > 1 or (args[1] and args[1] ~= "all" and args[1] ~= "project") then

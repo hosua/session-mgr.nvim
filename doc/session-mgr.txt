@@ -4,7 +4,7 @@ Commands, keys and options are documented in README.md. In short:
 
 :SessionMgr save [name]     save a session for this project
 :SessionMgr [load [name]]   load one (no name opens the window on Sessions)
-:SessionMgr procs           open the window on the Processes tab
+:SessionMgr procs           open nvim-proc-mgr (:NvimProcMgr), if installed
 :SessionMgr cleanup [all|project]  the Cleanup tab: bulk-delete sessions
 :SessionMgr settings        permanent options (autoload) and their source
 :SessionMgr autoload [prompt|always|never|toggle]  set the startup question (saved)

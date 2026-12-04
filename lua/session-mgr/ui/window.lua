@@ -1,11 +1,10 @@
 --- The session manager window: one `ui.tabs` of the OpenTUI core with four tabs (Sessions,
---- Cleanup, Settings, Processes). This is glue only. The tab specs come from ui/view (pure), the
+--- Cleanup, Settings). This is glue only. The tab specs come from ui/view (pure), the
 --- window and its keys from the core, and every session decision from the modules that already
 --- held it (store, session, cleanup, settings). Rows carry ids; the data behind an id is looked
 --- up here, in Lua.
 local cleanup = require "session-mgr.cleanup"
 local config = require "session-mgr.config"
-local procs = require "session-mgr.ui.procs"
 local settings = require "session-mgr.settings"
 local state_mod = require "session-mgr.state"
 local store = require "session-mgr.store"
@@ -352,6 +351,10 @@ local function sessions_action(action, ctx)
     return close_then(function()
       require("session-mgr").new()
     end)
+  elseif action == "procs" then
+    return close_then(function()
+      require("session-mgr.procs").open()
+    end)
   end
   local row = session_of(ctx)
   if not row then
@@ -630,9 +633,10 @@ end
 -- Spec -------------------------------------------------------------------------------------
 
 --- The keys of each tab. Pure. A lower `priority` stays longer when the legend does not fit.
---- @return table sessions_keys, table cleanup_keys, table settings_keys, table procs_keys
-function M.keys()
-  return {
+--- @param opts { procs: boolean|nil }|nil procs: nvim-proc-mgr is installed, so Sessions gets a key for it
+--- @return table sessions_keys, table cleanup_keys, table settings_keys
+function M.keys(opts)
+  local sessions = {
     { key = "s", desc = "save as", action = "save", priority = 1 },
     { key = "S", desc = "save default", action = "save_default", priority = 3 },
     { key = "e", desc = "new empty", action = "new", priority = 3 },
@@ -640,37 +644,38 @@ function M.keys()
     { key = "d", desc = "delete", action = "delete", danger = true, priority = 1 },
     { key = "a", desc = "autosave", action = "autosave", priority = 4 },
     { key = "A", desc = "autoload", action = "autoload", priority = 4 },
-  }, {
-    { key = "a", desc = "mark all", action = "mark_all", priority = 1 },
-    { key = "A", desc = "unmark", action = "unmark_all", priority = 4 },
-    { key = "u", desc = "never used", action = "never", priority = 2 },
-    { key = "f", desc = "folder gone", action = "gone", priority = 3 },
-    { key = "o", desc = "older than", action = "older", priority = 2 },
-    { key = "t", desc = "scope", action = "scope", priority = 3 },
-    { key = "c", desc = "clear filters", action = "clear", priority = 4 },
-    { key = "d", desc = "delete marked", action = "delete", danger = true, confirm = false, priority = 1 },
-  }, {
-    { key = "<Space>", desc = "change", action = "change", priority = 1 },
-    { key = "x", desc = "reset", action = "reset", priority = 2 },
-    { key = "e", desc = "edit file", action = "edit", priority = 3 },
-  }, {
-    { key = "x", desc = "term", action = "term", danger = true, confirm = false, priority = 1 },
-    { key = "X", desc = "kill tree", action = "kill_tree", danger = true, confirm = false, priority = 1 },
-    { key = "r", desc = "refresh", action = "refresh", priority = 2 },
   }
+  if opts and opts.procs then
+    sessions[#sessions + 1] = { key = "P", desc = "processes…", action = "procs", priority = 3 }
+  end
+  return sessions,
+    {
+      { key = "a", desc = "mark all", action = "mark_all", priority = 1 },
+      { key = "A", desc = "unmark", action = "unmark_all", priority = 4 },
+      { key = "u", desc = "never used", action = "never", priority = 2 },
+      { key = "f", desc = "folder gone", action = "gone", priority = 3 },
+      { key = "o", desc = "older than", action = "older", priority = 2 },
+      { key = "t", desc = "scope", action = "scope", priority = 3 },
+      { key = "c", desc = "clear filters", action = "clear", priority = 4 },
+      { key = "d", desc = "delete marked", action = "delete", danger = true, confirm = false, priority = 1 },
+    },
+    {
+      { key = "<Space>", desc = "change", action = "change", priority = 1 },
+      { key = "x", desc = "reset", action = "reset", priority = 2 },
+      { key = "e", desc = "edit file", action = "edit", priority = 3 },
+    }
 end
 
 --- The sections of the three data tabs for a snapshot. Not pure (the cleanup state and the
 --- settings file are read), but it is the only place that is.
 --- @param snap table
 --- @param collapse_others boolean|nil
---- @return { sessions: table[], cleanup: table[], settings: table[], procs: table[]|"loading"|nil, memory: string }
+--- @return { sessions: table[], cleanup: table[], settings: table[] }
 function M.parts(snap, collapse_others)
   return {
     sessions = sessions_sections(snap, collapse_others),
     cleanup = cleanup_sections(snap),
     settings = settings_sections(snap),
-    memory = snap.cfg.procs.memory,
   }
 end
 
@@ -680,29 +685,22 @@ end
 --- @param parts table
 --- @param tab string
 --- @param opts table|nil { start: string|nil }
---- @param ptab SessionMgrProcsTab|nil
 --- @return table spec
-function M.build_spec(parts, tab, opts, ptab)
+function M.build_spec(parts, tab, opts)
   opts = opts or {}
-  local sk, ck, tk, pk = M.keys()
+  local sk, ck, tk = M.keys {
+    procs = opts.procs == nil and require("session-mgr.procs").installed() or opts.procs,
+  }
   local preview_info = {}
   return {
     id = M.ID,
     title = "Session manager",
     active = tab,
-    on_tab = function(id)
-      if id == "procs" then
-        procs.start(ptab)
-      else
-        procs.stop(ptab)
-        M.refresh()
-      end
+    on_tab = function()
+      M.refresh()
     end,
     on_close = function()
-      procs.close(ptab)
-      if W and W.procs == ptab then
-        W = nil
-      end
+      W = nil
     end,
     tabs = {
       {
@@ -758,31 +756,12 @@ function M.build_spec(parts, tab, opts, ptab)
           on_action = settings_action,
         },
       },
-      {
-        id = "procs",
-        title = "Processes",
-        spec = {
-          columns = view.procs_columns(parts.memory),
-          rows = parts.procs or "loading",
-          multi = true,
-          search = true,
-          empty = "No nvim processes found",
-          keys = pk,
-          on_action = function(action, ctx)
-            if action == "refresh" then
-              procs.refresh(ptab)
-            else
-              procs.kill(ptab, action, ctx)
-            end
-          end,
-        },
-      },
     },
   }
 end
 
 --- Open the window on a tab (or show that tab when it is open already).
---- @param tab string|nil "sessions" (default), "cleanup", "settings" or "procs"
+--- @param tab string|nil "sessions" (default), "cleanup", or "settings"
 --- @param opts { scope: "all"|"project"|nil, all: boolean|nil }|nil
 ---   scope: Cleanup's scope on a fresh open; all: Sessions opens on the other projects
 --- @return table|nil handle
@@ -797,9 +776,6 @@ function M.open(tab, opts)
   if h then
     M.refresh()
     h:select_tab(tab)
-    if tab == "procs" then
-      procs.start(W.procs)
-    end
     h:focus()
     return h
   end
@@ -807,9 +783,6 @@ function M.open(tab, opts)
   local scope = opts.scope == "project" and "project" or "all"
   W = { snap = snap, cl = cleanup.new(M.scope_rows(snap, scope), scope) }
   local w = W
-  w.procs = procs.new(function()
-    return w.handle
-  end)
   local start
   if opts.all then
     local first = view.sort(snap.others, snap.cfg.default_name, true)[1]
@@ -824,7 +797,7 @@ function M.open(tab, opts)
     end
   end
   local parts = M.parts(snap, not opts.all and #snap.others > 0 or nil)
-  local spec = M.build_spec(parts, tab, { start = start }, w.procs)
+  local spec = M.build_spec(parts, tab, { start = start })
   local ok, handle = pcall(ui.tabs, spec)
   if not ok then
     W = nil
@@ -832,9 +805,6 @@ function M.open(tab, opts)
     return nil
   end
   w.handle = handle
-  if tab == "procs" then
-    procs.start(w.procs)
-  end
   return handle
 end
 
