@@ -129,7 +129,7 @@ describe("view.sessions_sections", function()
       eq(true, s[i].rows[1].disabled)
       eq("dim", s[i].rows[1].hl)
     end
-    ok(s[2].rows[1].label:find("press s", 1, true))
+    ok(s[2].rows[1].label:find("s saves one", 1, true))
   end)
   it("one project with a single session", function()
     local s = sections({ F.rows_a()[1] }, {})
@@ -254,7 +254,7 @@ describe("view.cleanup_sections", function()
     eq(true, none[2].rows[1].disabled)
     local nomatch =
       view.cleanup_sections(cleanup.set_filters(cleanup.new(rows, "all"), { name = "zzz" }), { now = NOW })
-    ok(nomatch[2].rows[1].label:find("No session matches", 1, true))
+    ok(nomatch[2].rows[1].label:find("Nothing matches", 1, true))
   end)
 end)
 

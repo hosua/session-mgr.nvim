@@ -621,44 +621,60 @@ end
 
 -- Spec -------------------------------------------------------------------------------------
 
---- The legend text of every key. Pure.
+--- The keys of each tab. Pure. A lower `priority` stays longer when the legend does not fit.
 --- @return table sessions_keys, table cleanup_keys, table settings_keys, table procs_keys
 function M.keys()
   return {
-    { key = "s", desc = "save as", action = "save", priority = 4 },
-    { key = "S", desc = "save default", action = "save_default", priority = 2 },
-    { key = "e", desc = "new empty", action = "new", priority = 2 },
-    { key = "r", desc = "rename", action = "rename", priority = 3 },
-    { key = "d", desc = "delete", action = "delete", danger = true, priority = 5 },
-    { key = "a", desc = "autosave", action = "autosave", priority = 1 },
-    { key = "A", desc = "autoload", action = "autoload", priority = 1 },
+    { key = "s", desc = "save as", action = "save", priority = 1 },
+    { key = "S", desc = "save default", action = "save_default", priority = 3 },
+    { key = "e", desc = "new empty", action = "new", priority = 3 },
+    { key = "r", desc = "rename", action = "rename", priority = 2 },
+    { key = "d", desc = "delete", action = "delete", danger = true, priority = 1 },
+    { key = "a", desc = "autosave", action = "autosave", priority = 4 },
+    { key = "A", desc = "autoload", action = "autoload", priority = 4 },
   }, {
-    { key = "a", desc = "mark all", action = "mark_all", priority = 4 },
-    { key = "A", desc = "unmark", action = "unmark_all", priority = 2 },
-    { key = "u", desc = "never used", action = "never", priority = 3 },
-    { key = "f", desc = "folder gone", action = "gone", priority = 2 },
-    { key = "o", desc = "older than", action = "older", priority = 3 },
-    { key = "t", desc = "scope", action = "scope", priority = 2 },
-    { key = "c", desc = "clear filters", action = "clear", priority = 1 },
-    { key = "d", desc = "delete marked", action = "delete", danger = true, confirm = false, priority = 5 },
+    { key = "a", desc = "mark all", action = "mark_all", priority = 1 },
+    { key = "A", desc = "unmark", action = "unmark_all", priority = 4 },
+    { key = "u", desc = "never used", action = "never", priority = 2 },
+    { key = "f", desc = "folder gone", action = "gone", priority = 3 },
+    { key = "o", desc = "older than", action = "older", priority = 2 },
+    { key = "t", desc = "scope", action = "scope", priority = 3 },
+    { key = "c", desc = "clear filters", action = "clear", priority = 4 },
+    { key = "d", desc = "delete marked", action = "delete", danger = true, confirm = false, priority = 1 },
   }, {
-    { key = "<Space>", desc = "change", action = "change", priority = 4 },
-    { key = "x", desc = "reset", action = "reset", priority = 3 },
-    { key = "e", desc = "edit file", action = "edit", priority = 2 },
+    { key = "<Space>", desc = "change", action = "change", priority = 1 },
+    { key = "x", desc = "reset", action = "reset", priority = 2 },
+    { key = "e", desc = "edit file", action = "edit", priority = 3 },
   }, {
-    { key = "x", desc = "term", action = "term", danger = true, confirm = false, priority = 5 },
-    { key = "X", desc = "kill tree", action = "kill_tree", danger = true, confirm = false, priority = 4 },
-    { key = "r", desc = "refresh", action = "refresh", priority = 3 },
+    { key = "x", desc = "term", action = "term", danger = true, confirm = false, priority = 1 },
+    { key = "X", desc = "kill tree", action = "kill_tree", danger = true, confirm = false, priority = 1 },
+    { key = "r", desc = "refresh", action = "refresh", priority = 2 },
   }
 end
 
+--- The sections of the three data tabs for a snapshot. Not pure (the cleanup state and the
+--- settings file are read), but it is the only place that is.
 --- @param snap table
+--- @param collapse_others boolean|nil
+--- @return { sessions: table[], cleanup: table[], settings: table[], procs: table[]|"loading"|nil, memory: string }
+function M.parts(snap, collapse_others)
+  return {
+    sessions = sessions_sections(snap, collapse_others),
+    cleanup = cleanup_sections(snap),
+    settings = settings_sections(snap),
+    memory = snap.cfg.procs.memory,
+  }
+end
+
+--- The `ui.tabs` spec. `parts` are the sections of each tab (see M.parts, or plain fixtures in a
+--- test); the callbacks reach the window through the module state, so a spec built from
+--- fixtures can be drawn headless.
+--- @param parts table
 --- @param tab string
---- @param opts table|nil { start: string|nil, collapse_others: boolean|nil, cleanup: SessionMgrCleanupState }
---- @param get_handle fun(): table|nil
---- @param ptab SessionMgrProcsTab
+--- @param opts table|nil { start: string|nil }
+--- @param ptab SessionMgrProcsTab|nil
 --- @return table spec
-function M.build_spec(snap, tab, opts, get_handle, ptab)
+function M.build_spec(parts, tab, opts, ptab)
   opts = opts or {}
   local sk, ck, tk, pk = M.keys()
   local preview_info = {}
@@ -685,7 +701,8 @@ function M.build_spec(snap, tab, opts, get_handle, ptab)
         id = "sessions",
         title = "Sessions",
         spec = {
-          sections = sessions_sections(snap, opts.collapse_others),
+          sections = parts.sessions,
+          columns = 1,
           search = true,
           start = opts.start,
           keys = sk,
@@ -710,7 +727,8 @@ function M.build_spec(snap, tab, opts, get_handle, ptab)
         id = "cleanup",
         title = "Cleanup",
         spec = {
-          sections = cleanup_sections(snap),
+          sections = parts.cleanup,
+          columns = 1,
           multi = true,
           search = true,
           keys = ck,
@@ -721,7 +739,8 @@ function M.build_spec(snap, tab, opts, get_handle, ptab)
         id = "settings",
         title = "Settings",
         spec = {
-          sections = settings_sections(snap),
+          sections = parts.settings,
+          columns = 1,
           keys = tk,
           on_select = function(row)
             if row then
@@ -735,8 +754,8 @@ function M.build_spec(snap, tab, opts, get_handle, ptab)
         id = "procs",
         title = "Processes",
         spec = {
-          columns = view.procs_columns(snap.cfg.procs.memory),
-          rows = "loading",
+          columns = view.procs_columns(parts.memory),
+          rows = parts.procs or "loading",
           multi = true,
           search = true,
           empty = "No nvim processes found",
@@ -796,12 +815,8 @@ function M.open(tab, opts)
       start = view.id(here[1])
     end
   end
-  local spec = M.build_spec(snap, tab, {
-    start = start,
-    collapse_others = tab == "sessions" and not opts.all and #snap.others > 0 or nil,
-  }, function()
-    return w.handle
-  end, w.procs)
+  local parts = M.parts(snap, not opts.all and #snap.others > 0 or nil)
+  local spec = M.build_spec(parts, tab, { start = start }, w.procs)
   local ok, handle = pcall(ui.tabs, spec)
   if not ok then
     W = nil

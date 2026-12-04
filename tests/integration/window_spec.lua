@@ -145,7 +145,7 @@ describe("window: Sessions tab", function()
     local here = section(tab_spec(rig.mounted(rec), "sessions"), "here")
     eq(1, #here.rows)
     eq(true, here.rows[1].disabled)
-    ok(here.rows[1].label:find("No sessions saved", 1, true), here.rows[1].label)
+    ok(here.rows[1].label:find("Nothing saved here", 1, true), here.rows[1].label)
     teardown(rec, fx)
   end)
 
