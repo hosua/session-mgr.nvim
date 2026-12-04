@@ -28,9 +28,9 @@ describe("config", function()
   it("reports unknown keys, nested too, instead of ignoring them", function()
     local problems
     local msgs = quiet(function()
-      problems = select(2, config.resolve { autosav = true, picker = { previw = false } })
+      problems = select(2, config.resolve { autosav = true, save_prompt = { prefil_active = false } })
     end)
-    eq({ "unknown key autosav", "unknown key picker.previw" }, problems)
+    eq({ "unknown key autosav", "unknown key save_prompt.prefil_active" }, problems)
     eq(1, #msgs)
   end)
 
@@ -95,34 +95,25 @@ describe("config", function()
   it("accepts the optional types for false-by-default options", function()
     local _, problems = config.resolve {
       sessionoptions = false,
-      picker = { border = "single" },
       hints = { load_key = "<leader>sl" },
       hooks = { pre_save = function() end },
     }
     eq({}, problems)
   end)
 
-  it("rejects fractions outside (0, 1] and falls back to the default", function()
-    local cfg
+  it("reports the options of the old picker as unknown", function()
+    local problems
     quiet(function()
-      cfg = config.resolve { picker = { max_width = 40 } }
+      problems = select(2, config.resolve { picker = { max_width = 40 }, save_prompt = { width = 50 } })
     end)
-    eq(0.9, cfg.picker.max_width)
-  end)
-
-  it("rejects an unknown sort key", function()
-    local cfg
-    quiet(function()
-      cfg = config.resolve { picker = { default_sort = { key = "size", dir = "asc" } } }
-    end)
-    eq({ key = "name", dir = "asc" }, cfg.picker.default_sort)
+    eq({ "unknown key picker", "unknown key save_prompt.width" }, problems)
   end)
 
   it("deep-merges without mutating the defaults", function()
     local before = vim.deepcopy(config.defaults)
-    local cfg = config.resolve { picker = { preview = false } }
-    eq(false, cfg.picker.preview)
-    eq(true, cfg.picker.hover)
+    local cfg = config.resolve { procs = { orphans = false } }
+    eq(false, cfg.procs.orphans)
+    eq(2000, cfg.procs.refresh_ms)
     eq(before, config.defaults)
   end)
 

@@ -1,9 +1,10 @@
 --- Clean-up view model. Pure: no windows, no disk, no clock (`now` is always
 --- passed in), so filters, dates and marks are plain table tests.
 ---
---- A *filter set* is { never = bool, older_than = ts|nil, name = string|nil,
---- project = key|nil }. Every active filter must match (AND). A row's
---- identity is `key .. "/" .. name`.
+--- A *filter set* is { never = bool, gone = bool, older_than = ts|nil,
+--- name = string|nil, project = key|nil }. Every active filter must match
+--- (AND). `gone` keeps rows whose project folder no longer exists (the glue
+--- sets `row.gone`). A row's identity is `key .. "/" .. name`.
 local M = {}
 
 local DAY = 86400
@@ -63,6 +64,9 @@ function M.matches(row, f)
   if f.never and not M.never_used(row) then
     return false
   end
+  if f.gone and not row.gone then
+    return false
+  end
   if f.older_than and not (M.activity(row) < f.older_than) then
     return false
   end
@@ -84,7 +88,7 @@ end
 
 --- @return boolean true when no filter is active
 function M.is_empty(f)
-  return not f.never and not f.older_than and (f.name == nil or f.name == "") and not f.project
+  return not f.never and not f.gone and not f.older_than and (f.name == nil or f.name == "") and not f.project
 end
 
 --- Distinct projects of `rows`, A-Z by label.
@@ -114,6 +118,9 @@ function M.describe(f, fmt_date, label_of)
   local parts = {}
   if f.never then
     parts[#parts + 1] = "never used"
+  end
+  if f.gone then
+    parts[#parts + 1] = "folder gone"
   end
   if f.older_than then
     parts[#parts + 1] = "older than " .. fmt_date(f.older_than)

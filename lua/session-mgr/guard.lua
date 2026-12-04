@@ -35,6 +35,23 @@ function M.is_clean(loss)
   return #loss.modified == 0 and #loss.unnamed == 0 and #loss.terminals == 0
 end
 
+--- The body of the question, one plain line per buffer. Pure.
+--- @param loss SessionMgrLoss
+--- @return string[]
+function M.lines(loss)
+  local lines = {}
+  for _, b in ipairs(loss.modified) do
+    lines[#lines + 1] = "M  " .. b.name
+  end
+  for _, b in ipairs(loss.unnamed) do
+    lines[#lines + 1] = "M  " .. b.name .. "  has no file name, cannot be written"
+  end
+  for _, b in ipairs(loss.terminals) do
+    lines[#lines + 1] = "T  " .. b.name .. "  running job will be killed"
+  end
+  return lines
+end
+
 --- Ask what to do, in a float. Calls back with "write", "discard" or nil
 --- (cancel). A function field so tests can stub it.
 --- @param loss SessionMgrLoss
@@ -42,33 +59,31 @@ end
 --- @param verb string|nil what happens after: "load" (default) or "clear"
 function M.ask(loss, cb, verb)
   verb = verb or "load"
-  local lines = {}
-  for _, b in ipairs(loss.modified) do
-    lines[#lines + 1] = { { "  M  ", "SessionMgrWarn" }, { b.name } }
-  end
-  for _, b in ipairs(loss.unnamed) do
-    lines[#lines + 1] =
-      { { "  M  ", "SessionMgrWarn" }, { b.name }, { "  has no file name, cannot be written", "SessionMgrDim" } }
-  end
-  for _, b in ipairs(loss.terminals) do
-    lines[#lines + 1] =
-      { { "  T  ", "SessionMgrDanger" }, { b.name }, { "  running job will be killed", "SessionMgrDim" } }
-  end
+  local lines = M.lines(loss)
   local choices = {}
   -- "write all" is only offered when it would actually save everything.
   if #loss.modified > 0 and #loss.unnamed == 0 then
-    choices[#choices + 1] = { key = "w", label = "write all & " .. verb, value = "write" }
+    choices[#choices + 1] = { key = "w", label = "write all & " .. verb }
   end
-  choices[#choices + 1] = { key = "d", label = "discard & " .. verb, value = "discard", danger = true }
+  choices[#choices + 1] = { key = "d", label = "discard & " .. verb }
+  choices[#choices + 1] = { key = "c", label = "cancel", default = true }
   local n = #loss.modified + #loss.unnamed
   local title = n > 0 and ("%d unsaved buffer%s"):format(n, n == 1 and "" or "s")
     or ("%d running terminal%s"):format(#loss.terminals, #loss.terminals == 1 and "" or "s")
-  require("session-mgr.ui.style").confirm {
+  local ok, ui = pcall(require, "opentui.ui")
+  if not ok then
+    -- Nothing to ask with: refuse rather than wipe buffers unasked.
+    require("session-mgr.session").notify("Not " .. verb .. "ed: hosua/opentui.nvim is missing", vim.log.levels.ERROR)
+    return cb(nil)
+  end
+  ui.confirm {
     title = title,
     danger = true,
     lines = lines,
     choices = choices,
-    on_choice = cb,
+    on_choice = function(key)
+      cb(key == "w" and "write" or key == "d" and "discard" or nil)
+    end,
   }
 end
 
