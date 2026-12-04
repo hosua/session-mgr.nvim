@@ -108,14 +108,17 @@ end
 --- @param info SessionMgrAutoloadInfo
 --- @param cb fun(yes: boolean, remember: boolean)
 function M.ask_autoload(info, cb)
+  -- a core that shows Y/N as written (`confirm_key_case`) already puts the key in front of the label
+  local ok, ui = pcall(require, "opentui.ui")
+  local shown = ok and ui.features and ui.features.confirm_key_case
   require("session-mgr.dialog").confirm({
     title = "Load your last session?",
     lines = M.autoload_lines(info),
     choices = {
       { key = "y", label = "Load it" },
       { key = "n", label = "Start empty", default = true },
-      { key = "Y", label = "Load it, and always load it (Shift+Y)" },
-      { key = "N", label = "Start empty, and never ask again (Shift+N)" },
+      { key = "Y", label = "Load it, and always load it" .. (shown and "" or " (Shift+Y)") },
+      { key = "N", label = "Start empty, and never ask again" .. (shown and "" or " (Shift+N)") },
     },
   }, function(key)
     cb(key == "y" or key == "Y", key == "Y" or key == "N")

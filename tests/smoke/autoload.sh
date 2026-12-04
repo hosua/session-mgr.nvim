@@ -33,7 +33,8 @@ smoke_expect 'Saved +(Just now|[0-9]+m)' || rc=1
 smoke_expect 'Shift\+Y or Shift\+N picks and never asks again \(:SessionMgr settings to change\)\.' || rc=1
 smoke_expect 'Load it +$|Load it *│' || rc=1
 smoke_expect 'Start empty' || rc=1
-smoke_expect 'Load it, and always load it \(Shift\+Y\)' || rc=1
+smoke_expect 'Y +Load it, and always load it *│' || rc=1
+smoke_reject 'always load it \(Shift\+Y\)' || rc=1
 smoke_expect 'esc/q cancel' || rc=1
 smoke_keys Enter
 smoke_expect 'Session autosave not loaded\. Load it later with <leader>sL|:SessionMgr load!' || rc=1
