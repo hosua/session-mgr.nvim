@@ -8,17 +8,7 @@ for the lazy case. Sessions are keyed by **git root** (or a marker
 directory, or your home), so they load from anywhere inside the project; every session carries a use count and
 last-used / updated / created times.
 
-![The picker showing sessions for all projects](assets/picker.png)
-
-```
-╭────────────── Save session for work ───────────────╮   <leader>ss
-│cooli.vim                                           │   the .vim is always shown, never editable
-╰────────────────────────────── overwrites cooli.vim ╯   tells you before you press Enter
-╭──────────────── 3 of 5 saved for work ─────────────╮
-│   cool                                  3h 20m ago │   narrows as you type
-│ ▌ cooli                                 4h 26m ago │   Tab cycles matches into the input
-╰ ⏎ save  tab complete  esc cancel ──────────────────╯
-```
+![Loading a session: a search for cool, then ⏎ loads it](docs/media/load-flow.gif)
 
 ## Contents
 
@@ -36,7 +26,7 @@ last-used / updated / created times.
   - [Directories that need approval](#directories-that-need-approval)
   - [Ignored buffers](#ignored-buffers)
 - [Data on disk](#data-on-disk)
-- [Highlight groups](#highlight-groups)
+- [Colours](#colours)
 - [Events and hooks](#events-and-hooks)
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
@@ -90,9 +80,9 @@ first `:SessionMgr` and nothing is autosaved before that.
 | Press | What happens |
 |---|---|
 | `<leader>sS` | Save this project's `default` session. No prompt, no overwrite warning. |
-| `<leader>sL` | Pick from every project's sessions. |
-| `<leader>ss` | Name a session in the save popup. |
-| `<leader>sl` | Pick one of this project's sessions. |
+| `<leader>sL` | Open every project's sessions in the window. |
+| `<leader>ss` | Name a session in the save prompt. |
+| `<leader>sl` | Open this project's sessions in the window. |
 | `<leader>sA` | Switch `autoload` on or off (`:SessionMgr autoload`). |
 | `<leader>sa` | Switch [autosave](#autosave) on or off for this Neovim. |
 | `<leader>sn` | Start a new, empty session. |
@@ -114,38 +104,33 @@ One command, with completion for subcommands and session names.
 
 | Command | What it does |
 |---|---|
-| `:SessionMgr save` | Open the save popup. |
+| `:SessionMgr save` | Open the save prompt. |
 | `:SessionMgr save {name}` | Save this project's session `{name}` (spaces allowed). Overwrites silently: you named it. |
 | `:SessionMgr save!` | Save the `default` session. |
-| `:SessionMgr load` | Open the picker for this project. |
+| `:SessionMgr load` | Open the window on this project's Sessions tab. |
 | `:SessionMgr load {name}` | Load `{name}`. |
 | `:SessionMgr load!` | Load the most recently saved session (autosave excluded; autosave.vim only when nothing else exists and [autosave](#autosave) is on). Warns if nothing fits. |
-| `:SessionMgr all` | Open the picker for all projects. |
-| `:SessionMgr procs` | Open the picker straight on the Processes tab. |
+| `:SessionMgr all` | Open the window on Sessions with Other projects open. |
+| `:SessionMgr procs` | Open the window on the Processes tab. |
 | `:SessionMgr autosave [on\|off\|toggle]` | Switch [autosave](#autosave) for this Neovim. No argument toggles. |
-| `:SessionMgr autoload [prompt\|always\|never\|toggle]` | Set the startup question (`autoload`) and save it to `settings.json`, as the settings menu does. No argument toggles: `never` becomes `prompt`, anything else becomes `never`. If `setup()` locks it (`autoload = false` or `autosave = false`), it warns and changes nothing. |
-| `:SessionMgr cleanup [all\|project]` | Bulk-delete sessions (also `C` in the picker). See [Clean up sessions](#clean-up-sessions). |
-| `:SessionMgr settings` | Open the [settings](#settings) menu: the permanent options and where each value comes from. |
+| `:SessionMgr autoload [prompt\|always\|never\|toggle]` | Set the startup question (`autoload`) and save it to `settings.json`, as the Settings tab does. No argument toggles: `never` becomes `prompt`, anything else becomes `never`. If `setup()` locks it (`autoload = false` or `autosave = false`), it warns and changes nothing. |
+| `:SessionMgr cleanup [all\|project]` | Bulk-delete sessions on the Cleanup tab. See [Clean up sessions](#clean-up-sessions). |
+| `:SessionMgr settings` | Open the Settings tab: the permanent options and where each value comes from. |
 | `:SessionMgr new` | Start an empty session: wipe every buffer, close other tabs and windows, clear the active session. Asks about unsaved buffers first. |
 | `:SessionMgr rename {old} {new}` | Rename; use count and times follow the session. Refuses to overwrite. |
-| `:SessionMgr delete {name}` | Delete the file and its record. No prompt (the picker's `d` asks). |
+| `:SessionMgr delete {name}` | Delete the file and its record. No prompt (the Sessions tab's `d` asks). |
 
 `:SessionMgr! save` is accepted as a spelling of `:SessionMgr save!`.
 
 **Loading replaces your workspace** (`load.replace = true`): every buffer is
 wiped, then the session is sourced. If that would lose something you are
-asked first, for `load!` too. `w` is not offered while an unnamed modified
-buffer exists, since it could not be written:
+asked first, for `load!` too. `w` is not offered while an unnamed modified buffer exists, since it could not be written.
 
-```
-╭────────────────── 2 unsaved buffers ───────────────────╮
-│  M  lua/configs/session.lua                            │
-│  T  term://~/dev/mach//1234:zsh  running job is killed │
-│                                                        │
-│  w  write all & load                                   │
-│  d  discard & load                                     │
-╰ q cancel ──────────────────────────────────────────────╯
-```
+![The unsaved-buffers dialog: 1 unsaved buffer, the line M  a.txt, and the rows w write all & load, d discard & load, c cancel](docs/media/unsaved.png)
+
+- `w` writes every buffer, then loads.
+- `d` discards the changes, then loads.
+- `c` cancels.
 
 ## Autosave
 
@@ -166,12 +151,12 @@ Details that matter:
 - It does not change the active session (the `●` one) and closes no windows.
   `:mksession` already leaves out floats, quickfix and `nofile` windows.
 - A tick that lands in insert, visual or command-line mode, the command-line
-  window, or with a float focused (the picker, a confirm) retries every 5
+  window, or with a float focused (the window, a dialog) retries every 5
   seconds until you are back in normal mode.
 - `pre_save` and `post_save` hooks still fire. Their `ctx.autosave` is `true`
   for these background saves and `false` for normal ones, so a hook like
   `cclose` can skip them.
-- `autosave` shows up in the picker like any session: load, rename and delete
+- `autosave` shows up in the Sessions tab like any session: load, rename and delete
   work on it.
 - Two Neovim instances in the same project share one `autosave.vim`. The last
   one to save wins.
@@ -192,20 +177,16 @@ Details that matter:
   first one wins; any file argument skips the offer. It waits for `VimEnter` and a UI, so a start screen draws
   first and a headless run never offers it. It happens once per Neovim. What
   you see depends on `autoload`:
-  - `"prompt"` (default): a menu asks first. It shows Project, Why (how
+  - `"prompt"` (default): a dialog asks first. It shows Project, Why (how
     the project was found), Session and Saved (when `autosave.vim` was
-    written), a hint line, and two rows, `Load it` and `Start empty`. The
-    highlight starts on `Start empty`, so a stray Enter answers no. `j` and
-    `k` move it (nothing else does: arrows, `gg` and the mouse are put back).
+    written), a hint line, and four rows: `Load it`, `Start empty`, and two
+    remember rows. The highlight starts on `Start empty`, so a stray `⏎` answers no.
     The keys are in the bottom border:
-    - Enter picks the highlighted row.
+    - `⏎` picks the highlighted row.
+    - `j` and `k` move the highlight.
     - `y` loads and `n` starts empty, this time only.
-    - `Y` loads and `N` starts empty, and both are saved: `Y` sets `autoload`
-      to `"always"`, `N` to `"never"` (see [Settings](#settings)).
-    - Shift+Enter picks the highlighted row and saves that answer. It needs a
-      terminal that reports it: kitty keyboard protocol terminals do, st and
-      alacritty need a key mapping. `Y` and `N` work everywhere.
-    - `q` and Esc start empty without saving anything.
+    - `Y` (Shift+Y) loads and saves `autoload` as `"always"`.
+    - `N` (Shift+N) starts empty and saves `autoload` as `"never"` (see [Settings](#settings)).
 
     Loading gives `Loaded <session> (<project>). You can start a new session
     with <key>`. Starting empty gives a toast `Session <session> not loaded. Load it
@@ -236,15 +217,13 @@ Details that matter:
 
 Switch it for this Neovim with `<leader>sa` (needs `keymaps = true` or the
 mapping from [Keymaps](#keymaps)), `:SessionMgr autosave [on|off|toggle]`, or
-`s` in the picker. This starts or stops the timer, and the exit save follows.
+`a` in the Sessions tab. This starts or stops the timer, and the exit save follows.
 It is not saved: the next start uses `autosave` from your config. The command
 answers `Autosave on: autosave.vim every 5m, on exit and before a load` or
-`Autosave off`. The picker toggles silently, because a toast would cover its
-title. Its footer shows `s autosave on` (green) or `s autosave off` (yellow)
-right after the `a` hint.
+`Autosave off`. The Sessions tab shows the same state in its Status line:
+`Autosave on · every 5m` or `Autosave off`.
 
-![The load picker with five sessions and the footer reading s autosave on, with on in green](docs/media/picker-autosave-on.png)
-![The same picker after pressing s: the footer reads s autosave off, with off in yellow, and no toast covers the picker](docs/media/picker-autosave-off.png)
+![The Sessions tab after a: the Status line reads Autosave off](docs/media/sessions-autosave-off.png)
 
 ## Settings
 
@@ -256,83 +235,84 @@ there is one:
 |---|---|---|
 | `autoload` | `"prompt"`, `"always"`, `"never"` | What a plain `nvim` does in a project that has an `autosave.vim`: ask, load it, or leave it. `"never"` means the question is never shown. |
 
-`:SessionMgr settings` opens a menu with each option, its value, and where the
-value comes from (`settings file` or `setup`). The keys are in the border:
+`:SessionMgr settings` opens the Settings tab. It is a list. Each row shows an option,
+its value and where the value comes from (`settings file` or `setup`).
 
-- Enter cycles the value and writes the file.
+- `⏎` or `␣` flips a toggle, or cycles the value, and writes the file.
+- `⏎` on `autosave interval` opens an input. It checks the number before it saves.
+- `autosave` and its interval are for this Neovim only. They are not saved.
 - `x` resets the option: its key is removed from the file and `setup()` decides again.
 - `e` opens `settings.json` in a split for hand editing.
-- `j`/`k` move, `q` and Esc close.
+- `j` and `k` move.
 
-![The settings menu listing autoload = prompt (setup) with the key legend in the bottom border](docs/media/settings.png)
+![The Settings tab listing autoload = prompt (setup) with the key legend in the bottom border](docs/media/settings.png)
 
 How the two sources combine:
 
 - A key present in `settings.json` overrides the same option in `setup()`.
   A missing key leaves it to `setup()`.
 - `setup { autoload = false }` and `autosave = false` are the hard off
-  switches. `settings.json` cannot turn the question back on, and the menu
+  switches. `settings.json` cannot turn the question back on, and the Settings tab
   says so (`setup, file ignored: setup() has autoload = false`).
 - Keys the plugin does not know are kept when the file is rewritten and
   otherwise ignored. A known key with a value that is not allowed is ignored
   with one warning.
 - A file that is not valid JSON, or not an object, is ignored with one
-  warning and is never overwritten by the menu or by `Y` and `N`. Fix it with
-  `e`, then reopen the menu. `:checkhealth session-mgr` shows the path and
+  warning and is never overwritten by the Settings tab or by `Y` and `N`. Fix it with
+  `e`, then reopen the Settings tab. `:checkhealth session-mgr` shows the path and
   whether it parses.
 
 ## Processes tab
 
-The picker's tab strip is `[This project] [All projects] [Processes]`. The
-Processes tab answers "which of my Neovims is eating the RAM, and can I kill
-it?" without leaving the editor. Open it with `:SessionMgr procs`, or press
-`<Tab>` in the picker. It is Linux only: it reads `/proc` and runs procps
-`ps`. Elsewhere the tab shows a message instead.
+The Processes tab answers "which of my Neovims is eating the RAM, and can I kill
+it?" without leaving the editor. Open it with `:SessionMgr procs`, or press `4` in
+the window. It is Linux only: it reads `/proc` and runs procps `ps`. Elsewhere the
+tab shows a message instead.
 
-It lists every running nvim as a tree:
+![The Processes tab: a table of nvim processes with the tree in the Command column and the key legend in the bottom border](docs/media/processes.png)
+
+Columns:
+
+- `Command`: tree glyphs, then the arguments. A root nvim also shows its cwd.
+- `PID`.
+- `PSS` (or `RSS` with `procs.memory = "rss"`): the process's own memory.
+  PSS comes from `/proc/<pid>/smaps_rollup`. When that file is unreadable for
+  a process, its RSS is shown with a `*` instead.
+- `Tree`: memory of the process plus everything below it.
+- `Thr`: thread count.
+- `CPU%`: usage since the previous sample, `…` on the first sample.
+
+Rows:
 
 - A root is an nvim whose parent is not an nvim, which is the TUI client.
 - Below it is the `nvim --embed` server, and below that its language servers
   and their children.
-- Mason language servers whose nvim is gone are grouped under an
+- Mason language servers whose nvim is gone are listed under an
   "orphaned LSPs" root (`procs.orphans`).
 - The tree that contains the nvim you are typing in is marked with a green `●`.
+- Rows read "loading" until the first sample.
 
-Columns:
+Keys:
 
-- `PID`.
-- `Tree`: memory of the process plus everything below it.
-- `PSS` (or `RSS` with `procs.memory = "rss"`): the process's own memory.
-  PSS comes from `/proc/<pid>/smaps_rollup`. When that file is unreadable for
-  a process, its RSS is shown with a `*` instead.
-- `Thr`: thread count.
-- `CPU%`: usage since the previous sample, `…` on the first sample.
-- `Command`: tree glyphs, a `[+]` / `[-]` fold box, the arguments, and the cwd
-  for root nvims.
-
-The default sort is `Tree` descending. Siblings are sorted at every level and
-children stay under their parent. Roots start collapsed. `/` filters by
-command line or cwd; a match keeps its ancestors and its whole subtree.
-
-`x` and `X` change real processes, so both open a red confirm that lists each
-pid, its command, its cwd and the memory that would be freed. Press the same
-key again to confirm.
-
+- `␣` marks a row. `s` sorts the column.
 - `x` sends `SIGTERM` to the selected process only. For an nvim that is a
   clean exit, and it stops its own language servers.
 - `X` sends `SIGKILL` to the process and every descendant, children first.
   Unsaved buffers in those nvims are lost.
-- With marks (`<Space>`), both act on every marked row instead.
+- With marks, `x` and `X` act on every marked row instead.
+- `r` samples now.
+
+`x` and `X` change real processes, so both open a red confirm. It lists each
+pid, its command, its cwd and the memory that would be freed. Press the same
+key again to confirm.
+
 - If the targets include the nvim you are typing in (its own pid or its TUI
   parent), a second confirm (`y`) is required.
 - Each pid is re-checked against its start time before it is signalled, so a
   pid that was reused by another process in the meantime is skipped.
 
 The list re-samples every `procs.refresh_ms` while the tab is visible. It
-pauses while a confirm is open, so rows do not move under you. `r` samples
-now. The preview pane (`p`) shows pid and parent, user, running time,
-threads, cpu, PSS / RSS / swap, the tree total, cwd, the full command, and
-what `x` and `X` would hit.
+pauses while a confirm is open, so rows do not move under you.
 
 RSS counts shared pages in every process that maps them, so RSS tree totals
 overstate. That is why PSS is the default. PSS costs a few milliseconds of
@@ -342,35 +322,35 @@ section that says whether `/proc` and `ps` were found.
 
 ## Clean up sessions
 
-`:SessionMgr cleanup [all|project]` deletes many sessions at once. The
-picker opens the same window with `C`. `all` is the default; `project`
-limits the list to this project.
+`:SessionMgr cleanup [all|project]` deletes many sessions at once. It opens the
+Cleanup tab. `all` is the default; `project` limits the list to this project.
 
-![The clean-up window with four never-used sessions marked and the key legend in the bottom border](docs/media/cleanup.png)
+![The Cleanup tab with four never-used sessions marked and the key legend in the bottom border](docs/media/cleanup.png)
 
-- The window opens on **never used** sessions, and marks them all.
-- Marked rows show `[x]` in red. Nothing is deleted until you confirm.
+- The tab opens on **never used** sessions, and marks them all.
+- Marked rows show a green `●`. Nothing is deleted until you confirm.
 - `j`/`k` move. `␣` marks or unmarks the row.
 - `a` marks every visible row. `A` unmarks every row.
-- `n` shows only never-used sessions.
+- `u` shows only never-used sessions. It is on when the tab opens.
+- `f` shows sessions whose folder is gone (`folder gone`).
 - `o` shows sessions older than a date. Type `YYYY-MM-DD`, or an age:
   `30d`, `2w`, `6m` or `1y`. A month counts as 30 days, a year as 365.
-- `m` filters by name (substring).
-- `p` filters by project.
-- `c` clears every filter.
 - `t` switches between this project and all projects.
-- `⏎` or `d` deletes the marked sessions, after a confirm.
+- `c` clears every filter.
+- `/` searches by name or project.
+- `d` deletes the marked sessions, after a confirm.
 - `q` or `Esc` closes the window.
 
 Notes:
 
 - Changing a filter marks exactly the rows that are visible after it. Rows
   the filter hides lose their mark.
-- The header shows the scope, the filters, how many rows are shown and how
-  many are marked.
-- The confirm lists the marked names in red, with their project.
+- The `Showing` line shows the scope, the filters, how many rows are shown and
+  how many are marked.
+- The confirm lists the marked sessions with their project. `d` deletes them.
+  `n` keeps them, and that is the default.
 
-![The confirm asking to delete four sessions, listing their names and projects](docs/media/cleanup-confirm.png)
+![The confirm asking to delete four sessions, listing their names and projects, with d delete them and n keep](docs/media/cleanup-confirm.png)
 
 - A session loaded in this Neovim is never deleted by the bulk confirm.
   It is kept, and a separate confirm asks about it: `Delete the loaded session <name>?`.
@@ -436,12 +416,12 @@ The standard navigation keys (`j` `k` `J` `K` `gg` `G` `/` `n` `N` `q` ...) come
 | Keys | Action |
 |---|---|
 | type | the name is checked as you type, under the field |
-| `<Tab>` | cycle this project's saved names into the input |
-| `<CR>` | save; an existing name asks first |
-| `<Esc>` | cancel |
+| `⇥` | cycle this project's saved names into the input |
+| `⏎` | save; an existing name asks first |
+| `Esc` | cancel |
 
 It opens pre-filled with the active session, so re-saving is `<leader>ss`
-then `<CR>`. Names may contain spaces and unicode; they may not contain `/`
+then `⏎`. Names may contain spaces and unicode; they may not contain `/`
 or `\`, start with a dot, contain control characters, or exceed 100 bytes. A
 typed `.vim` is dropped rather than doubled.
 
@@ -609,7 +589,7 @@ window is sized and drawn by opentui.nvim.
   `marker .hg at ...`, `home ~ (no git repo here)`), so a surprise is easy to
   trace.
 - Projects are keyed by their **full path**, never by folder name, so two
-  folders called `build` never share sessions. The picker shows the folder
+  folders called `build` never share sessions. The Sessions tab shows the folder
   name plus a shortened path (`~/path/to/long…/projectA`).
 - Every directory under your home that has no git root or marker shares the
   home project, so `<leader>sl` lists the same sessions from all of them.
@@ -622,7 +602,7 @@ window is sized and drawn by opentui.nvim.
 - Each git **worktree** is its own project. That is deliberate: its files
   live at different paths.
 - The **active session** is the one this Neovim instance last saved or
-  loaded. It is marked `●`, pre-fills the save popup, and is what
+  loaded. It is marked `●`, pre-fills the save prompt, and is what
   `resave_active` re-saves. It is per instance and not stored. `autosave`
   does not change it.
 
@@ -649,12 +629,12 @@ write is asked about as a parent of `$HOME`.
   root>/approved_roots.json`, and it is never asked again. The project is then
   that directory itself (`approved directory`), not your home. It stays
   approved if you later get access to it.
-- `n` (also Enter, Esc and `q`) means no session for that run. Autosave and
+- `n` (also ⏎, Esc and `q`) means no session for that run. Autosave and
   the startup question skip the directory, and a manual save asks again.
 - The exit autosave never asks. In an unapproved directory it writes nothing.
 - At startup the plugin asks only when an `autosave.vim` already exists
   there.
-- Wherever the plugin names the project (the save popup, the picker header,
+- Wherever the plugin names the project (the save prompt, the window header,
   the load messages), an unapproved directory reads like `/etc/gitea (no write
   access, not approved)` and an approved one `approved directory /etc/gitea`.
 
@@ -777,9 +757,7 @@ active session.
 - **I answered n and want the autosave back.** Run `:SessionMgr load!`. The
   toast after `n` names it.
 - **I pressed N and the question never comes back.** `N` saved `autoload =
-  "never"`. Run `:SessionMgr settings` and press `x` (or Enter to cycle).
-- **Shift+Enter does nothing.** Your terminal sends the same code as Enter.
-  Use `Y` or `N`, or enable the kitty keyboard protocol.
+  "never"`. Run `:SessionMgr settings` and press `x` (or ⏎ to cycle).
 - **My sessions from a non-git folder are gone from `<leader>sl`.** That
   folder now belongs to the home project. Find them with `<leader>sL`, or set
   `project.fallback = "cwd"`.
@@ -790,8 +768,6 @@ active session.
   needs credentials for the private repo: `gh auth setup-git`.
 - **Messages say only `:SessionMgr load …`, not my key.** Map the key to the
   string `"<cmd>SessionMgr load<cr>"`, or set `hints.load_key`.
-- **Hover does nothing.** It needs `'mousemoveevent'`, which the picker
-  switches on only while it is open; inside tmux also `set -g mouse on`.
 - **A restored session has an empty split.** Add that window's filetype to
   `close_before_save.filetypes`.
 
