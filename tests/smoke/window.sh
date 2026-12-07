@@ -33,9 +33,9 @@ smoke_reject 'layout +1 tab' || rc=1
 smoke_keys p
 smoke_expect 'layout +1 tab' || rc=1
 
-echo "-- / searches: the status line names the query and how to go on"
+echo "-- / filters: the query line names the query and how many rows match"
 smoke_keys /; smoke_type coo; smoke_keys Enter
-smoke_expect '/coo +n/N next' || rc=1
+smoke_expect '/coo +[0-9]+ of [0-9]+' || rc=1
 smoke_keys Escape
 
 echo "-- every tab"

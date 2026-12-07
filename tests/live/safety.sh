@@ -53,8 +53,10 @@ active() { rx "luaeval('(require(\"session-mgr\").active() or {}).name or \"none
 start() { live_nvim 150 44 "$@"; smoke_keys ':set laststatus=0 showtabline=0 nonumber norelativenumber signcolumn=no' Enter; server; }
 server() { smoke_keys ":call writefile([v:servername], '$srv')" Enter; }
 cmd() { smoke_keys "$1" Enter; sleep "${2:-1}"; }
-open_window() { smoke_type ' sl'; sleep 2.5; on_screen 'Session manager'; }
-pick() { # pick <name>: search the Sessions tab for it, leave the cursor on the row
+# The filter is fuzzy over name + hint ("one" also matches "autosave  never loaded") and the cursor
+# lands on the first row left, so drop the `autosave` session autosave writes: the test is about the one it names.
+open_window() { find "$SESS" -name 'autosave.vim' -delete 2>/dev/null; smoke_type ' sl'; sleep 2.5; on_screen 'Session manager'; }
+pick() { # pick <name>: filter the Sessions tab by it, leave the cursor on the row
     smoke_keys /; smoke_type "$1"; smoke_keys Enter; sleep 0.6
 }
 reset_files() { printf 'alpha\n' >"$LIVE_PROJ/a.txt"; printf 'beta\n' >"$LIVE_PROJ/b.txt"; printf 'gamma\n' >"$LIVE_PROJ/c.txt"; }

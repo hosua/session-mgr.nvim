@@ -162,11 +162,16 @@ function M.sessions_sections(d)
   if #others == 0 then
     others = { M.note("@none-others", "No sessions in other projects") }
   end
-  return {
-    { id = "status", title = "Status", rows = M.status_rows(d.status) },
+  local status = { id = "status", title = "Status", rows = M.status_rows(d.status) }
+  local out = {
     { id = "here", title = "This project · " .. d.project.label, rows = here },
     { id = "others", title = "Other projects", rows = others, collapsed = d.collapse_others or nil },
   }
+  -- A live filter lands the cursor on its first match, and a fuzzy query also matches the Status
+  -- rows ("one" matches "Autosave on"): with Status last a session comes first, so ⏎ loads it
+  -- instead of toggling autosave.
+  table.insert(out, d.status_last and #out + 1 or 1, status)
+  return out
 end
 
 --- The lines of the preview pane for one session file.
