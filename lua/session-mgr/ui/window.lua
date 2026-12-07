@@ -129,6 +129,7 @@ local function sessions_sections(snap, collapse_others)
     status = snap.status,
     opts = view_opts(snap),
     collapse_others = collapse_others,
+    status_last = core_feature "search_filter",
   }
 end
 
@@ -410,11 +411,16 @@ M._remove_rows = remove_rows
 
 --- The lines of the delete confirm. Pure.
 --- @param rows table[]
+--- @param all boolean|nil name every row (default: whatever the core can show; an older core
+---   cannot scroll a tall body, so it keeps the cap of eight)
 --- @return string[]
-function M.confirm_lines(rows)
+function M.confirm_lines(rows, all)
+  if all == nil then
+    all = core_feature "key_marks"
+  end
   local lines = {}
   for i, r in ipairs(rows) do
-    if i > 8 then
+    if not all and i > 8 then
       lines[#lines + 1] = ("… and %d more"):format(#rows - 8)
       break
     end
@@ -432,19 +438,40 @@ local function delete_marked()
   if #marked == 0 then
     return notify("Nothing is marked. Press ␣ to mark a session.", vim.log.levels.WARN)
   end
-  local deletable, active_row = cleanup.split_active(marked, state_mod.active())
+  local all_deletable, active_row = cleanup.split_active(marked, state_mod.active())
+  -- A `default` session is asked about apart, like on the Sessions tab (No is the default answer).
+  local cfg = config.get()
+  local deletable, defaults = {}, {}
+  for _, r in ipairs(all_deletable) do
+    if r.name == cfg.default_name and cfg.confirm.delete_default_twice then
+      defaults[#defaults + 1] = r
+    else
+      deletable[#deletable + 1] = r
+    end
+  end
   local function finish(n, errs, skipped)
     local msg = ("Deleted %d session%s"):format(n, n == 1 and "" or "s")
-    if skipped then
-      msg = msg .. ("\nKept %s: it is loaded in this nvim"):format(skipped.name)
+    if #skipped > 0 then
+      local names = vim.tbl_map(function(r)
+        return r.name .. " (" .. r.label .. ")"
+      end, skipped)
+      msg = msg .. "\nKept: " .. table.concat(names, ", ")
     end
     if #errs > 0 then
       msg = msg .. "\nFailed:\n" .. table.concat(errs, "\n")
     end
     notify(msg, #errs > 0 and vim.log.levels.ERROR or nil)
     M.refresh()
+    -- the confirms took the focus: give it back, so the next key still reaches the list
+    local h = open_handle()
+    if h then
+      h:focus()
+    end
   end
-  local function ask_active(n, errs)
+  local function ask_active(n, errs, skipped)
+    if not active_row then
+      return finish(n, errs, skipped)
+    end
     ui.confirm {
       title = ("Delete the loaded session %s?"):format(active_row.name),
       danger = true,
@@ -453,29 +480,49 @@ local function delete_marked()
       on_choice = function(key)
         if key == "d" then
           local n2, e2 = remove_rows { active_row }
-          return finish(n + n2, vim.list_extend(errs, e2))
+          return finish(n + n2, vim.list_extend(errs, e2), skipped)
         end
-        finish(n, errs, active_row)
+        skipped[#skipped + 1] = active_row
+        finish(n, errs, skipped)
       end,
     }
   end
-  if #deletable == 0 then
-    return ask_active(0, {})
+  local function ask_defaults(n, errs, skipped)
+    if #defaults == 0 then
+      return ask_active(n, errs, skipped)
+    end
+    ui.confirm {
+      title = ("Really delete the DEFAULT session%s?"):format(#defaults == 1 and "" or "s"),
+      danger = true,
+      lines = vim.list_extend(
+        M.confirm_lines(defaults),
+        { ":SessionMgr load! opens the most recently saved session, not this name." }
+      ),
+      choices = { { key = "y", label = "delete it" }, { key = "n", label = "keep", default = true } },
+      on_choice = function(key)
+        if key == "y" then
+          local n2, e2 = remove_rows(defaults)
+          return ask_active(n + n2, vim.list_extend(errs, e2), skipped)
+        end
+        vim.list_extend(skipped, defaults)
+        ask_active(n, errs, skipped)
+      end,
+    }
+  end
+  if #all_deletable == 0 then
+    return ask_active(0, {}, {})
   end
   ui.confirm {
-    title = ("Delete %d session%s?"):format(#deletable, #deletable == 1 and "" or "s"),
+    title = ("Delete %d session%s?"):format(#all_deletable, #all_deletable == 1 and "" or "s"),
     danger = true,
-    lines = M.confirm_lines(deletable),
+    lines = M.confirm_lines(all_deletable),
     choices = { { key = "d", label = "delete them" }, { key = "n", label = "keep", default = true } },
     on_choice = function(key)
       if key ~= "d" then
         return
       end
       local n, errs = remove_rows(deletable)
-      if active_row then
-        return ask_active(n, errs)
-      end
-      finish(n, errs)
+      ask_defaults(n, errs, {})
     end,
   }
 end
@@ -700,6 +747,12 @@ function M.build_spec(parts, tab, opts)
     procs = opts.procs == nil and require("session-mgr.procs").installed() or opts.procs,
   }
   local preview_info = {}
+  -- `/` narrows the list as you type on a core that can; older cores keep the jump search.
+  local filter = opts.filter
+  if filter == nil then
+    filter = core_feature "search_filter"
+  end
+  local search = filter and "filter" or true
   return {
     id = M.ID,
     title = "Session manager",
@@ -717,7 +770,7 @@ function M.build_spec(parts, tab, opts)
         spec = {
           sections = parts.sessions,
           columns = 1,
-          search = true,
+          search = search,
           start = opts.start,
           keys = sk,
           select_desc = core_feature "select_desc" and "load" or nil,
@@ -745,7 +798,7 @@ function M.build_spec(parts, tab, opts)
           sections = parts.cleanup,
           columns = 1,
           multi = true,
-          search = true,
+          search = search,
           keys = ck,
           on_action = cleanup_action,
         },

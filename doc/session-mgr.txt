@@ -20,17 +20,23 @@ highlighted one, y loads, n starts empty, q and Esc start empty. Shift+Y
 <sessions root>/settings.json. `autoload = "always"` loads without asking and `false` never
 offers it. A value in settings.json wins over "prompt" and "always" in setup();
 `false` (and `autosave = false`) stays off whatever the file says.
+On the Sessions tab `/` filters the list as you type (a count shows how many rows match;
+an older opentui core jumps between matches instead). With a filtering core the Status
+rows (autosave, autoload) come last, so Enter after a filter loads a session instead of
+toggling a setting.
 :SessionMgr settings is the Settings tab: each option with its value and source.
 Enter or Space cycles and saves, x resets (setup decides again), e edits the
 file, q closes.
 :checkhealth shows whether settings.json parses.
 :SessionMgr cleanup is the Cleanup tab: sessions of every project (`project`
 limits it to this one). It starts with the "never used" filter on and those
-rows marked. j/k move, Space marks, a marks all shown, A unmarks all, u toggles
+rows marked. j/k move, Space marks, V starts a range (move, then Space or V marks
+every row in it), / filters the list as you type, a marks all shown, A unmarks all, u toggles
 never used, f folder gone, o asks for a date (2026-01-31, 30d, 2w, 6m), t
 switches between all projects and this one, c clears the filters, d deletes the
 marked rows after a confirmation, q closes. The session loaded in this nvim is
-kept unless you confirm it separately.
+kept unless you confirm it separately. The confirmation names every marked session
+(a long list scrolls with j/k on an opentui core that can; an older core names the first eight).
 Setting `project.fallback = "cwd"` makes a directory outside git its own project.
 A parent of your home (`/`, `/home`), or a directory you cannot read or write
 (`project.require_access`, default true), asks once before it may hold a

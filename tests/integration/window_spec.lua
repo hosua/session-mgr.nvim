@@ -108,7 +108,9 @@ describe("window: Sessions tab", function()
     window.open "sessions"
     rig.hello(rec)
     local s = tab_spec(rig.mounted(rec), "sessions")
-    eq({ "status", "here", "others" }, ids(s.sections))
+    -- Status goes last on a core with a live filter (see view.sessions_sections)
+    local live = require("opentui.ui").features.search_filter
+    eq(live and { "here", "others", "status" } or { "status", "here", "others" }, ids(s.sections))
     local here = section(s, "here")
     eq(
       { "default", "abc", "zed" },

@@ -291,7 +291,8 @@ Cleanup tab. `all` is the default; `project` limits the list to this project.
   `30d`, `2w`, `6m` or `1y`. A month counts as 30 days, a year as 365.
 - `t` switches between this project and all projects.
 - `c` clears every filter.
-- `/` searches by name or project.
+- `/` filters the list as you type (name or project) and shows `N of M`; `No matches` when nothing fits. On an older opentui core it jumps between matches instead.
+- `V` starts a range: move to extend it, `␣` or `V` marks every row in it, so a run of stale sessions is marked at once. Needs an opentui core with `range_marks`.
 - `d` deletes the marked sessions, after a confirm.
 - `q` or `Esc` closes the window.
 
@@ -301,7 +302,7 @@ Notes:
   the filter hides lose their mark.
 - The `Showing` line shows the scope, the filters, how many rows are shown and
   how many are marked.
-- The confirm lists the marked sessions with their project. `d` deletes them.
+- The confirm lists every marked session with its project (a range included). `d` deletes them.
   `n` keeps them, and that is the default.
 
 ![The confirm asking to delete four sessions, listing their names and projects, with d delete them and n keep](docs/media/cleanup-confirm.png)

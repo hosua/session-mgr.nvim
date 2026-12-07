@@ -23,7 +23,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LIVE_ISOLATE="sessions base46"
 # shellcheck source=tests/live/_env.sh
 source "$HERE/_env.sh"
-SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup overwrite gone dialogs exit startup keys settings"}
+SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup cleandefault range overwrite gone dialogs exit startup keys settings"}
 rc=0
 live_prepare
 cp -r "$LIVE_REAL_DATA/base46" "$LIVE_TMP/data/nvim/base46"
@@ -53,8 +53,10 @@ active() { rx "luaeval('(require(\"session-mgr\").active() or {}).name or \"none
 start() { live_nvim 150 44 "$@"; smoke_keys ':set laststatus=0 showtabline=0 nonumber norelativenumber signcolumn=no' Enter; server; }
 server() { smoke_keys ":call writefile([v:servername], '$srv')" Enter; }
 cmd() { smoke_keys "$1" Enter; sleep "${2:-1}"; }
-open_window() { smoke_type ' sl'; sleep 2.5; on_screen 'Session manager'; }
-pick() { # pick <name>: search the Sessions tab for it, leave the cursor on the row
+# The filter is fuzzy over name + hint ("one" also matches "autosave  never loaded") and the cursor
+# lands on the first row left, so drop the `autosave` session autosave writes: the test is about the one it names.
+open_window() { find "$SESS" -name 'autosave.vim' -delete 2>/dev/null; smoke_type ' sl'; sleep 2.5; on_screen 'Session manager'; }
+pick() { # pick <name>: filter the Sessions tab by it, leave the cursor on the row
     smoke_keys /; smoke_type "$1"; smoke_keys Enter; sleep 0.6
 }
 reset_files() { printf 'alpha\n' >"$LIVE_PROJ/a.txt"; printf 'beta\n' >"$LIVE_PROJ/b.txt"; printf 'gamma\n' >"$LIVE_PROJ/c.txt"; }
@@ -203,6 +205,66 @@ if want cleanup; then
     smoke_keys Enter; sleep 1.2
     check "No on the loaded one keeps c3" has c3
     check "c1 c2 are deleted" bash -c "[ ! -f '$D/c1.vim' ] && [ ! -f '$D/c2.vim' ]"
+    no_errors
+    smoke_keys q
+fi
+
+if want cleandefault; then
+    echo "== Cleanup asks apart before it deletes the default session (No is the default answer)"
+    fresh
+    for n in default x1 x2; do cmd ":SessionMgr save $n" 0.7; done
+    cmd ':SessionMgr load x2' 1.5
+    smoke_type ' sl'; sleep 2.5; smoke_keys 2; sleep 1
+    on_screen 'never used'
+    smoke_keys d; sleep 1
+    on_screen 'Delete [0-9]+ sessions'; on_screen '• default '; on_screen '• x1 '
+    smoke_keys d; sleep 1.5
+    on_screen 'Really delete the DEFAULT'
+    smoke_keys Enter; sleep 1.2
+    check "Enter on the default question keeps default" has default
+    check "x1 was deleted by the first confirm" bash -c "[ ! -f '$D/x1.vim' ]"
+    echo "-- everything marked, No on default and No on the loaded one"
+    smoke_keys u; sleep 0.6; smoke_keys A; sleep 0.5; smoke_keys a; sleep 0.6
+    smoke_keys d; sleep 1
+    on_screen 'Delete 1 session'
+    smoke_keys d; sleep 1.5
+    on_screen 'Really delete the DEFAULT'
+    smoke_keys n; sleep 1.2
+    on_screen 'Delete the loaded session x2'
+    smoke_keys n; sleep 1.2
+    check "default and x2 are both kept" bash -c "[ -f '$D/default.vim' ] && [ -f '$D/x2.vim' ]"
+    echo "-- y on the default question deletes it"
+    smoke_keys A; sleep 0.5; smoke_keys a; sleep 0.6
+    smoke_keys d; sleep 1; smoke_keys d; sleep 1.5
+    on_screen 'Really delete the DEFAULT'
+    smoke_keys y; sleep 1.2
+    smoke_keys n; sleep 1.2
+    check "y deleted default, the loaded x2 stays" bash -c "[ ! -f '$D/default.vim' ] && [ -f '$D/x2.vim' ]"
+    no_errors
+    smoke_keys q
+fi
+
+if want range; then
+    echo "== a V range on the Cleanup tab marks 12 stale sessions, and the confirm names all 12"
+    fresh
+    for n in a1 a2 r01 r02 r03 r04 r05 r06 r07 r08 r09 r10 r11 r12; do cmd ":SessionMgr save $n" 0.6; done
+    cmd ':SessionMgr load a1' 1.5
+    smoke_type ' sl'; sleep 2.5; smoke_keys 2; sleep 1
+    smoke_keys A; sleep 0.6                                  # nothing marked
+    smoke_keys G; sleep 0.4                                  # the last row is r12
+    smoke_keys V; sleep 0.4
+    for _ in 1 2 3 4 5 6 7 8 9 10 11; do smoke_keys k; done  # r12 up to r01
+    smoke_keys V; sleep 0.8                                  # mark the range
+    smoke_keys d; sleep 1
+    on_screen 'Delete 12 sessions'
+    for n in 01 02 03 04 05 06 07 08 09 10 11 12; do on_screen "• r$n "; done
+    off_screen '• a2 '
+    smoke_keys n; sleep 1
+    check "n keeps all 14 files" bash -c "[ \$(ls '$D'/*.vim | wc -l) -ge 14 ]"
+    smoke_keys d; sleep 1
+    on_screen 'Delete 12 sessions'
+    smoke_keys d; sleep 2
+    check "exactly the 12 range-marked sessions are gone" bash -c "[ ! -f '$D/r01.vim' ] && [ ! -f '$D/r12.vim' ] && [ -f '$D/a1.vim' ] && [ -f '$D/a2.vim' ] && [ \$(ls '$D'/r*.vim 2>/dev/null | wc -l) -eq 0 ]"
     no_errors
     smoke_keys q
 fi
