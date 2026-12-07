@@ -90,6 +90,12 @@ function M.setup(opts)
     group = group,
     desc = "session-mgr: write autosave.vim and re-save the active session",
     callback = function()
+      -- The window is a modal over a host process: close it first, so the save never runs with it
+      -- open and nvim does not leave while the host is still tearing down.
+      local win = package.loaded["session-mgr.ui.window"]
+      if win then
+        pcall(win.close)
+      end
       local session = require "session-mgr.session"
       session.resave_active()
       session.autosave()

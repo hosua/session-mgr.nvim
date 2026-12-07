@@ -23,7 +23,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LIVE_ISOLATE="sessions base46"
 # shellcheck source=tests/live/_env.sh
 source "$HERE/_env.sh"
-SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup range overwrite gone dialogs exit startup keys settings"}
+SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup cleandefault range overwrite gone dialogs exit startup keys settings"}
 rc=0
 live_prepare
 cp -r "$LIVE_REAL_DATA/base46" "$LIVE_TMP/data/nvim/base46"
@@ -205,6 +205,41 @@ if want cleanup; then
     smoke_keys Enter; sleep 1.2
     check "No on the loaded one keeps c3" has c3
     check "c1 c2 are deleted" bash -c "[ ! -f '$D/c1.vim' ] && [ ! -f '$D/c2.vim' ]"
+    no_errors
+    smoke_keys q
+fi
+
+if want cleandefault; then
+    echo "== Cleanup asks apart before it deletes the default session (No is the default answer)"
+    fresh
+    for n in default x1 x2; do cmd ":SessionMgr save $n" 0.7; done
+    cmd ':SessionMgr load x2' 1.5
+    smoke_type ' sl'; sleep 2.5; smoke_keys 2; sleep 1
+    on_screen 'never used'
+    smoke_keys d; sleep 1
+    on_screen 'Delete [0-9]+ sessions'; on_screen '• default '; on_screen '• x1 '
+    smoke_keys d; sleep 1.5
+    on_screen 'Really delete the DEFAULT'
+    smoke_keys Enter; sleep 1.2
+    check "Enter on the default question keeps default" has default
+    check "x1 was deleted by the first confirm" bash -c "[ ! -f '$D/x1.vim' ]"
+    echo "-- everything marked, No on default and No on the loaded one"
+    smoke_keys u; sleep 0.6; smoke_keys A; sleep 0.5; smoke_keys a; sleep 0.6
+    smoke_keys d; sleep 1
+    on_screen 'Delete 1 session'
+    smoke_keys d; sleep 1.5
+    on_screen 'Really delete the DEFAULT'
+    smoke_keys n; sleep 1.2
+    on_screen 'Delete the loaded session x2'
+    smoke_keys n; sleep 1.2
+    check "default and x2 are both kept" bash -c "[ -f '$D/default.vim' ] && [ -f '$D/x2.vim' ]"
+    echo "-- y on the default question deletes it"
+    smoke_keys A; sleep 0.5; smoke_keys a; sleep 0.6
+    smoke_keys d; sleep 1; smoke_keys d; sleep 1.5
+    on_screen 'Really delete the DEFAULT'
+    smoke_keys y; sleep 1.2
+    smoke_keys n; sleep 1.2
+    check "y deleted default, the loaded x2 stays" bash -c "[ ! -f '$D/default.vim' ] && [ -f '$D/x2.vim' ]"
     no_errors
     smoke_keys q
 fi

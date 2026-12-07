@@ -72,6 +72,9 @@ smoke_keys u; sleep 0.6
 smoke_keys a; sleep 0.6; smoke_keys d; sleep 1
 smoke_screen | sed 's/^/        |/'
 smoke_keys d; sleep 1
+on_screen 'Really delete the DEFAULT'
+smoke_keys Enter; sleep 1.2     # No is the default answer
+check "No on the default question keeps default" test -f "$D/default.vim"
 on_screen 'Delete the loaded session keep1'
 smoke_keys Enter; sleep 1.2
 smoke_screen | sed 's/^/        |/'

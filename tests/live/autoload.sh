@@ -24,8 +24,12 @@ smoke_type ' sL'
 sleep 2.5
 smoke_expect 'Session manager' || rc=1
 smoke_expect 'Nothing saved here yet' || rc=1
+# The window is a modal: it swallows `:`, so close it first, then quit and wait until nvim is gone
+# (the next live_nvim kills the tmux server, and starting a session in a server that is still
+# exiting fails with "server exited unexpectedly").
+smoke_keys q
 smoke_keys ':qa!' Enter
-sleep 1
+for _ in $(seq 1 100); do tmux -L "$SMOKE_SOCK" list-sessions >/dev/null 2>&1 || break; sleep 0.1; done
 rm -rf "${LIVE_TMP}"/data/nvim/sessions
 
 echo "-- run 1: nvim a.txt, quit (exit save)"
