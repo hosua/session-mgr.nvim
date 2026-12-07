@@ -326,3 +326,50 @@ describe("view.is_tab", function()
     eq(false, view.is_tab "")
   end)
 end)
+
+describe("window.build_spec search mode", function()
+  local eq = require("harness").eq
+  local window = require "session-mgr.ui.window"
+  local function searches(filter)
+    local spec = window.build_spec(
+      { sessions = {}, cleanup = {}, settings = {} },
+      "sessions",
+      { procs = false, filter = filter }
+    )
+    return spec.tabs[1].spec.search, spec.tabs[2].spec.search, spec.tabs[2].spec.multi
+  end
+  it("filters Sessions and Cleanup live when the core can", function()
+    local a, b, multi = searches(true)
+    eq("filter", a)
+    eq("filter", b)
+    eq(true, multi)
+  end)
+  it("keeps the jump search on a core without search_filter", function()
+    local a, b = searches(false)
+    eq(true, a)
+    eq(true, b)
+  end)
+end)
+
+describe("view.sessions_sections status_last", function()
+  local eq = require("harness").eq
+  local function ids(last)
+    return vim.tbl_map(
+      function(s)
+        return s.id
+      end,
+      view.sessions_sections {
+        here = {},
+        others = {},
+        project = { label = "p" },
+        opts = opts(),
+        status = { autosave = false, interval = 0, autoload = "never" },
+        status_last = last,
+      }
+    )
+  end
+  it("keeps Status first by default and puts it last for a filtering core", function()
+    eq({ "status", "here", "others" }, ids(nil))
+    eq({ "here", "others", "status" }, ids(true))
+  end)
+end)

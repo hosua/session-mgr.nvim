@@ -17,4 +17,4 @@
 │  • cool     repo-b · 42 loads · last 2026-09-12 12:00      │
 │  • cooli    repo-b · 1 load · last 2026-09-05 12:00        │
 │                                                            │
-╰─ j/k move  ⏎ load  / search  s save as  d delete  q close ─╯
+╰─ j/k move  ⏎ load  / filter  s save as  d delete  q close ─╯

@@ -129,6 +129,7 @@ local function sessions_sections(snap, collapse_others)
     status = snap.status,
     opts = view_opts(snap),
     collapse_others = collapse_others,
+    status_last = core_feature "search_filter",
   }
 end
 
@@ -700,6 +701,12 @@ function M.build_spec(parts, tab, opts)
     procs = opts.procs == nil and require("session-mgr.procs").installed() or opts.procs,
   }
   local preview_info = {}
+  -- `/` narrows the list as you type on a core that can; older cores keep the jump search.
+  local filter = opts.filter
+  if filter == nil then
+    filter = core_feature "search_filter"
+  end
+  local search = filter and "filter" or true
   return {
     id = M.ID,
     title = "Session manager",
@@ -717,7 +724,7 @@ function M.build_spec(parts, tab, opts)
         spec = {
           sections = parts.sessions,
           columns = 1,
-          search = true,
+          search = search,
           start = opts.start,
           keys = sk,
           select_desc = core_feature "select_desc" and "load" or nil,
@@ -745,7 +752,7 @@ function M.build_spec(parts, tab, opts)
           sections = parts.cleanup,
           columns = 1,
           multi = true,
-          search = true,
+          search = search,
           keys = ck,
           on_action = cleanup_action,
         },
