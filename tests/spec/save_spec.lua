@@ -48,9 +48,18 @@ describe("window.confirm_lines", function()
     for i = 1, 10 do
       rows[i] = { name = "s" .. i, label = "repo" }
     end
-    local lines = window.confirm_lines(rows)
+    local lines = window.confirm_lines(rows, false)
     eq(9, #lines)
     eq("• s1  in repo", lines[1])
     eq("… and 2 more", lines[9])
+  end)
+  it("names every session when the core scrolls a tall confirm", function()
+    local rows = {}
+    for i = 1, 12 do
+      rows[i] = { name = "s" .. i, label = "repo" }
+    end
+    local lines = window.confirm_lines(rows, true)
+    eq(12, #lines)
+    eq("• s12  in repo", lines[12])
   end)
 end)

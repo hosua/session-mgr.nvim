@@ -23,7 +23,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LIVE_ISOLATE="sessions base46"
 # shellcheck source=tests/live/_env.sh
 source "$HERE/_env.sh"
-SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup overwrite gone dialogs exit startup keys settings"}
+SECTIONS=${SECTIONS:-"unsaved terminal delete cleanup range overwrite gone dialogs exit startup keys settings"}
 rc=0
 live_prepare
 cp -r "$LIVE_REAL_DATA/base46" "$LIVE_TMP/data/nvim/base46"
@@ -205,6 +205,31 @@ if want cleanup; then
     smoke_keys Enter; sleep 1.2
     check "No on the loaded one keeps c3" has c3
     check "c1 c2 are deleted" bash -c "[ ! -f '$D/c1.vim' ] && [ ! -f '$D/c2.vim' ]"
+    no_errors
+    smoke_keys q
+fi
+
+if want range; then
+    echo "== a V range on the Cleanup tab marks 12 stale sessions, and the confirm names all 12"
+    fresh
+    for n in a1 a2 r01 r02 r03 r04 r05 r06 r07 r08 r09 r10 r11 r12; do cmd ":SessionMgr save $n" 0.6; done
+    cmd ':SessionMgr load a1' 1.5
+    smoke_type ' sl'; sleep 2.5; smoke_keys 2; sleep 1
+    smoke_keys A; sleep 0.6                                  # nothing marked
+    smoke_keys G; sleep 0.4                                  # the last row is r12
+    smoke_keys V; sleep 0.4
+    for _ in 1 2 3 4 5 6 7 8 9 10 11; do smoke_keys k; done  # r12 up to r01
+    smoke_keys V; sleep 0.8                                  # mark the range
+    smoke_keys d; sleep 1
+    on_screen 'Delete 12 sessions'
+    for n in 01 02 03 04 05 06 07 08 09 10 11 12; do on_screen "• r$n "; done
+    off_screen '• a2 '
+    smoke_keys n; sleep 1
+    check "n keeps all 14 files" bash -c "[ \$(ls '$D'/*.vim | wc -l) -ge 14 ]"
+    smoke_keys d; sleep 1
+    on_screen 'Delete 12 sessions'
+    smoke_keys d; sleep 2
+    check "exactly the 12 range-marked sessions are gone" bash -c "[ ! -f '$D/r01.vim' ] && [ ! -f '$D/r12.vim' ] && [ -f '$D/a1.vim' ] && [ -f '$D/a2.vim' ] && [ \$(ls '$D'/r*.vim 2>/dev/null | wc -l) -eq 0 ]"
     no_errors
     smoke_keys q
 fi

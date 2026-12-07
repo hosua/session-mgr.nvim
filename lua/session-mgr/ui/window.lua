@@ -411,11 +411,16 @@ M._remove_rows = remove_rows
 
 --- The lines of the delete confirm. Pure.
 --- @param rows table[]
+--- @param all boolean|nil name every row (default: whatever the core can show; an older core
+---   cannot scroll a tall body, so it keeps the cap of eight)
 --- @return string[]
-function M.confirm_lines(rows)
+function M.confirm_lines(rows, all)
+  if all == nil then
+    all = core_feature "key_marks"
+  end
   local lines = {}
   for i, r in ipairs(rows) do
-    if i > 8 then
+    if not all and i > 8 then
       lines[#lines + 1] = ("… and %d more"):format(#rows - 8)
       break
     end
