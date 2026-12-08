@@ -188,7 +188,8 @@ Details that matter:
   with no file arguments, no named or modified buffer, no active session and
   no float focused. Directory arguments count as a start too: `nvim ./dest/folder`
   changes to that folder and offers its session. With several directories the
-  first one wins; any file argument skips the offer. It waits for `VimEnter` and a UI, so a start screen draws
+  one closest to `/` (fewest path components) wins, the first given on a tie;
+  any file argument skips the offer. It waits for `VimEnter` and a UI, so a start screen draws
   first and a headless run never offers it. It happens once per Neovim. What
   you see depends on `autoload`:
   - `"prompt"` (default): a menu asks first. It shows Project, Why (how
