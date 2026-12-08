@@ -388,9 +388,18 @@ local function is_dir(path)
   return st ~= nil and st.type == "directory"
 end
 
---- The directory nvim was started on (`nvim ./dest/folder`): the first
---- argument when every argument is a directory, else nil. A file argument
---- means the user wants that file, not a session.
+local function depth(path)
+  local n = 0
+  for _ in path:gmatch "[^/]+" do
+    n = n + 1
+  end
+  return n
+end
+
+--- The directory nvim was started on (`nvim ./dest/folder`): when every
+--- argument is a directory, the one closest to `/` (fewest path components,
+--- the earliest argument on a tie), else nil. A file argument means the user
+--- wants that file, not a session.
 --- @param args string[]
 --- @param isdir (fun(path: string): boolean)|nil
 --- @return string|nil
@@ -399,12 +408,18 @@ function M.start_dir(args, isdir)
   if #args == 0 then
     return nil
   end
+  local best, best_depth
   for _, a in ipairs(args) do
     if not isdir(a) then
       return nil
     end
+    local dir = vim.fs.normalize(vim.fn.fnamemodify(a, ":p"))
+    local d = depth(dir)
+    if not best_depth or d < best_depth then
+      best, best_depth = dir, d
+    end
   end
-  return vim.fs.normalize(vim.fn.fnamemodify(args[1], ":p"))
+  return best
 end
 
 --- True when nvim looks freshly started: no file arguments (directory
